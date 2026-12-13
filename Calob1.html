@@ -1,0 +1,3491 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เครื่องคำนวณอายุครรภ์และวันกำหนดคลอด (ANC / GA / EDC)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Noto+Sans+Khmer:wght@400;600;700&family=Noto+Sans+Lao:wght@400;600;700&family=Noto+Sans+Myanmar:wght@400;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"IBM Plex Sans Thai"', '"Noto Sans Lao"', '"Noto Sans Khmer"', '"Noto Sans Myanmar"', 'sans-serif'],
+                        heading: ['"Prompt"', '"IBM Plex Sans Thai"', '"Noto Sans Lao"', '"Noto Sans Khmer"', '"Noto Sans Myanmar"', 'sans-serif'],
+                    },
+                    colors: {
+                        ob: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        },
+                        rosewarm: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            600: '#e11d48',
+                            700: '#be123c',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'IBM Plex Sans Thai', 'Noto Sans Lao', 'Noto Sans Khmer', 'Noto Sans Myanmar', sans-serif;
+            background-color: #f4f7f8;
+            color: #0f172a;
+            color-scheme: light;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .font-heading {
+            font-family: 'Prompt', 'IBM Plex Sans Thai', 'Noto Sans Lao', 'Noto Sans Khmer', 'Noto Sans Myanmar', sans-serif;
+        }
+        .card-elevated {
+            background: #ffffff;
+            box-shadow: 0 10px 28px -12px rgba(15, 118, 110, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+        }
+        .btn-confirm {
+            background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+            box-shadow: 0 3px 0 #0369a1, 0 6px 14px -4px rgba(2, 132, 199, 0.35);
+            transition: transform 0.1s ease, filter 0.15s ease;
+            touch-action: manipulation;
+        }
+        .btn-confirm:hover {
+            filter: brightness(1.04);
+        }
+        .btn-confirm:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #0369a1;
+        }
+        .case-card-highlight {
+            border-color: #0d9488 !important;
+            box-shadow: 0 12px 30px -10px rgba(13, 148, 136, 0.18);
+        }
+        .mode-selector-btn {
+            position: relative;
+            overflow: hidden;
+            border-radius: 1.5rem;
+            border-width: 2px;
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+            touch-action: manipulation;
+        }
+        .mode-selector-btn::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at top right, rgba(255, 255, 255, 0.65), transparent 62%);
+            pointer-events: none;
+        }
+        .mode-selector-btn:hover {
+            transform: translateY(-3px);
+        }
+        .mode-selector-btn:active {
+            transform: translateY(2px);
+        }
+        .mode-btn-lmp {
+            background: linear-gradient(155deg, #ffffff 0%, #f0fdfa 55%, #ccfbf1 100%);
+            border-color: #5eead4;
+            box-shadow: 0 5px 0 #0d9488, 0 12px 22px -10px rgba(13, 148, 136, 0.35);
+        }
+        .mode-btn-lmp:hover {
+            border-color: #0d9488;
+            box-shadow: 0 6px 0 #0f766e, 0 16px 26px -10px rgba(13, 148, 136, 0.45);
+        }
+        .mode-btn-lmp:active {
+            box-shadow: 0 2px 0 #0f766e, 0 6px 12px -6px rgba(13, 148, 136, 0.3);
+        }
+        .mode-btn-edc {
+            background: linear-gradient(155deg, #ffffff 0%, #fff1f2 55%, #ffe4e6 100%);
+            border-color: #fda4af;
+            box-shadow: 0 5px 0 #e11d48, 0 12px 22px -10px rgba(225, 29, 72, 0.32);
+        }
+        .mode-btn-edc:hover {
+            border-color: #e11d48;
+            box-shadow: 0 6px 0 #be123c, 0 16px 26px -10px rgba(225, 29, 72, 0.42);
+        }
+        .mode-btn-edc:active {
+            box-shadow: 0 2px 0 #be123c, 0 6px 12px -6px rgba(225, 29, 72, 0.28);
+        }
+        .mode-btn-ga {
+            background: linear-gradient(155deg, #ffffff 0%, #fffbeb 55%, #fef3c7 100%);
+            border-color: #fcd34d;
+            box-shadow: 0 5px 0 #d97706, 0 12px 22px -10px rgba(217, 119, 6, 0.32);
+        }
+        .mode-btn-ga:hover {
+            border-color: #d97706;
+            box-shadow: 0 6px 0 #b45309, 0 16px 26px -10px rgba(217, 119, 6, 0.42);
+        }
+        .mode-btn-ga:active {
+            box-shadow: 0 2px 0 #b45309, 0 6px 12px -6px rgba(225, 29, 72, 0.28);
+        }
+        .mode-btn-wheel {
+            background: linear-gradient(155deg, #ffffff 0%, #f5f3ff 55%, #ede9fe 100%);
+            border-color: #c4b5fd;
+            box-shadow: 0 5px 0 #7c3aed, 0 12px 22px -10px rgba(124, 58, 237, 0.32);
+        }
+        .mode-btn-wheel:hover {
+            border-color: #7c3aed;
+            box-shadow: 0 6px 0 #6d28d9, 0 16px 26px -10px rgba(124, 58, 237, 0.42);
+        }
+        .mode-btn-wheel:active {
+            box-shadow: 0 2px 0 #6d28d9, 0 6px 12px -6px rgba(124, 58, 237, 0.28);
+        }
+        .mode-btn-bmi {
+            background: linear-gradient(155deg, #ffffff 0%, #eff6ff 55%, #dbeafe 100%);
+            border-color: #93c5fd;
+            box-shadow: 0 5px 0 #2563eb, 0 12px 22px -10px rgba(37, 99, 235, 0.32);
+        }
+        .mode-btn-bmi:hover {
+            border-color: #2563eb;
+            box-shadow: 0 6px 0 #1d4ed8, 0 16px 26px -10px rgba(37, 99, 235, 0.42);
+        }
+        .mode-btn-bmi:active {
+            box-shadow: 0 2px 0 #1d4ed8, 0 6px 12px -6px rgba(37, 99, 235, 0.28);
+        }
+        html[lang="my"] #bmi-calculator-card h2 {
+            font-size: 0.95rem;
+            line-height: 1.45;
+            word-break: break-word;
+        }
+        html[lang="my"] #bmi-calculator-card label {
+            font-size: 0.78rem;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+        html[lang="my"] #bmi-result-box p {
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
+        html[lang="my"] #bmi-pre-val,
+        html[lang="my"] #bmi-post-val {
+            font-size: 1.25rem;
+            line-height: 1.4;
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-result {
+            animation: fadeSlideUp 0.22s ease-out forwards;
+        }
+        @keyframes focusBoxPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.55);
+                transform: scale(0.992);
+            }
+            50% {
+                box-shadow: 0 0 0 6px rgba(13, 148, 136, 0.16);
+                transform: scale(1.004);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(13, 148, 136, 0);
+                transform: scale(1);
+            }
+        }
+        .focus-updated-anim {
+            animation: focusBoxPulse 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Center Alert Modal (For Errors & Out-of-Range Warnings) -->
+    <div id="center-alert-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="center-alert-title">
+        <div class="animate-result bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl border-2 border-rose-200 text-center space-y-4">
+            <div class="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-3xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div class="space-y-1.5">
+                <h3 id="center-alert-title" class="text-xl font-bold font-heading text-slate-900">
+                    กรุณาระบุข้อมูลใหม่
+                </h3>
+                <p id="center-alert-text" class="text-base font-medium text-slate-700 leading-relaxed whitespace-pre-line">
+                    GA เกินกำหนดหรือยังไม่ถึง กรุณาระบุใหม่
+                </p>
+            </div>
+            <button type="button" id="center-alert-btn" onclick="hideCenterAlert()"
+                class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-base shadow-md cursor-pointer transition">
+                ตกลง / ระบุใหม่
+            </button>
+        </div>
+    </div>
+
+    <!-- Interactive Calendar Picker Popup Modal (For LMP & EDC) -->
+    <div id="calendar-picker-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="calendar-picker-title">
+        <div class="animate-result bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-2 border-ob-200 space-y-4">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-9 h-9 rounded-xl bg-ob-100 text-ob-800 flex items-center justify-center">
+                        <i class="fa-solid fa-calendar-days"></i>
+                    </span>
+                    <h3 id="calendar-picker-title" class="text-lg font-bold font-heading text-slate-900">
+                        เลือกวันเดือนปีจากปฏิทิน
+                    </h3>
+                </div>
+                <button type="button" onclick="closeCalendarPicker()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer transition" aria-label="ปิดปฏิทิน">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Month & Year Navigation Bar -->
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="stepCalendarMonth(-1)" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center cursor-pointer transition" aria-label="เดือนก่อนหน้า">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <div class="flex items-center gap-2 flex-1 justify-center">
+                    <select id="cal-picker-month" onchange="onCalendarDropdownChange()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ob-600">
+                    </select>
+                    <select id="cal-picker-year" onchange="onCalendarDropdownChange()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ob-600">
+                    </select>
+                </div>
+                <button type="button" onclick="stepCalendarMonth(1)" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center cursor-pointer transition" aria-label="เดือนถัดไป">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+
+            <!-- Weekday Headers -->
+            <div id="cal-weekday-headers" class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-500">
+            </div>
+
+            <!-- Calendar Day Grid -->
+            <div id="cal-day-grid" class="grid grid-cols-7 gap-1.5">
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <button type="button" id="cal-today-btn" onclick="jumpCalendarToToday()" class="px-3.5 py-2 rounded-xl bg-ob-50 hover:bg-ob-100 text-ob-800 text-xs sm:text-sm font-bold cursor-pointer transition">
+                    วันนี้
+                </button>
+                <button type="button" id="cal-close-btn" onclick="closeCalendarPicker()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold cursor-pointer transition">
+                    ปิด
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification (For Quick Success Confirmations) -->
+    <div id="toast-box" class="fixed top-4 right-4 z-40 hidden max-w-sm w-full bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-3">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-lg shrink-0"></i>
+        <p id="toast-text" class="text-sm font-medium flex-1"></p>
+        <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white cursor-pointer" aria-label="ปิดการแจ้งเตือน">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+
+    <!-- Top Header -->
+    <header id="app-header" class="hidden bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 py-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-ob-700 text-white flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-baby text-base"></i>
+                    </div>
+                    <div>
+                        <h1 id="app-title" class="text-sm sm:text-lg font-bold text-slate-900 leading-tight whitespace-nowrap">
+                            คำนวณอายุครรภ์และวันกำหนดคลอด
+                        </h1>
+                        <p class="text-xs text-slate-500">
+                            <span id="header-date-label">วันที่ปัจจุบัน:</span> <span id="header-ref-date" class="font-semibold text-ob-800">-</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Language Switcher Bar -->
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="เลือกภาษา / Language">
+                <span class="text-xs font-bold text-slate-500 mr-1 shrink-0 flex items-center gap-1">
+                    <i class="fa-solid fa-language text-ob-700 text-sm"></i>
+                </span>
+                <button type="button" id="lang-btn-th" onclick="setLanguage('th')"
+                    class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer shrink-0 bg-ob-700 text-white border-ob-700">
+                    ไทย
+                </button>
+                <button type="button" id="lang-btn-en" onclick="setLanguage('en')"
+                    class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer shrink-0 bg-white text-slate-700 border-slate-200 hover:bg-slate-100">
+                    English
+                </button>
+                <button type="button" id="lang-btn-my" onclick="setLanguage('my')"
+                    class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer shrink-0 bg-white text-slate-700 border-slate-200 hover:bg-slate-100">
+                    မြန်မာ (เมียนมาร์)
+                </button>
+                <button type="button" id="lang-btn-km" onclick="setLanguage('km')"
+                    class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer shrink-0 bg-white text-slate-700 border-slate-200 hover:bg-slate-100">
+                    ខ្មែរ (กัมพูชา)
+                </button>
+                <button type="button" id="lang-btn-lo" onclick="setLanguage('lo')"
+                    class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer shrink-0 bg-white text-slate-700 border-slate-200 hover:bg-slate-100">
+                    ລາວ (ลาว)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col justify-center max-w-4xl w-full mx-auto px-4 py-6 space-y-5">
+
+        <!-- Very First Welcome Hub (No Header / No Footer) -->
+        <section id="welcome-hub-card" class="card-elevated rounded-3xl border border-slate-200 p-5 sm:p-8 space-y-6">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl bg-ob-700 text-white flex items-center justify-center mx-auto text-2xl shadow-md">
+                    <i class="fa-solid fa-heart-pulse"></i>
+                </div>
+                <h2 id="welcome-heading" class="text-xl sm:text-3xl font-bold font-heading text-slate-900">
+                    ระบบช่วยคำนวณด้านสูติศาสตร์
+                </h2>
+                <p id="welcome-subtitle" class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                    เลือกบริการที่ต้องการใช้งาน
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+                <button type="button" id="hub-btn-ga" onclick="enterModule('ga')"
+                    class="mode-selector-btn mode-btn-lmp flex flex-col items-center justify-center px-4 sm:px-6 py-6 sm:py-7 cursor-pointer min-w-0">
+                    <i class="fa-solid fa-baby text-2xl text-ob-800 mb-2"></i>
+                    <span id="hub-title-ga" class="text-base sm:text-xl font-extrabold font-heading text-ob-900 text-center leading-snug">
+                        คำนวณอายุครรภ์
+                    </span>
+                    <span id="hub-sub-ga" class="text-xs font-semibold text-ob-800 mt-1 text-center">
+                        LMP / EDC / GA
+                    </span>
+                </button>
+
+                <button type="button" id="hub-btn-bmi" onclick="enterModule('bmi')"
+                    class="mode-selector-btn mode-btn-bmi flex flex-col items-center justify-center px-4 sm:px-6 py-6 sm:py-7 cursor-pointer min-w-0">
+                    <i class="fa-solid fa-weight-scale text-2xl text-blue-700 mb-2"></i>
+                    <span id="hub-title-bmi" class="text-base sm:text-xl font-extrabold font-heading text-blue-900 text-center leading-snug">
+                        คำนวณ BMI ก่อนและหลังตั้งครรภ์
+                    </span>
+                    <span id="hub-sub-bmi" class="text-xs font-semibold text-blue-800 mt-1 text-center">
+                        Pre-pregnancy & Postpartum BMI
+                    </span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Step 1: Bold & Clear LMP / EDC / GA Selector -->
+        <section id="mode-selector-card" class="hidden card-elevated rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-5">
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="backToWelcomeHub()"
+                    class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer transition">
+                    <i class="fa-solid fa-house"></i>
+                    <span class="btn-home-text">หน้าแรก</span>
+                </button>
+            </div>
+            <h2 id="select-mode-heading" class="text-center text-base sm:text-2xl font-bold font-heading text-slate-900 whitespace-nowrap">
+                เลือกวิธีคำนวณ
+            </h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
+                <button type="button" id="mode-btn-1" onclick="selectCalculationMode(1)"
+                    class="mode-selector-btn mode-btn-lmp flex flex-col items-center justify-center px-5 py-7 cursor-pointer">
+                    <span class="text-3xl sm:text-4xl font-extrabold font-heading tracking-wide text-ob-900">LMP</span>
+                    <span id="mode-sub-1" class="text-xs sm:text-sm font-semibold text-ob-800 mt-1.5 text-center">วันแรกประจำเดือน</span>
+                </button>
+
+                <button type="button" id="mode-btn-2" onclick="selectCalculationMode(2)"
+                    class="mode-selector-btn mode-btn-edc flex flex-col items-center justify-center px-5 py-7 cursor-pointer">
+                    <span class="text-3xl sm:text-4xl font-extrabold font-heading tracking-wide text-rosewarm-700">EDC</span>
+                    <span id="mode-sub-2" class="text-xs sm:text-sm font-semibold text-rose-900 mt-1.5 text-center">วันกำหนดคลอด</span>
+                </button>
+
+                <button type="button" id="mode-btn-3" onclick="selectCalculationMode(3)"
+                    class="mode-selector-btn mode-btn-ga flex flex-col items-center justify-center px-5 py-7 cursor-pointer">
+                    <span class="text-3xl sm:text-4xl font-extrabold font-heading tracking-wide text-amber-800">GA</span>
+                    <span id="mode-sub-3" class="text-xs sm:text-sm font-semibold text-amber-900 mt-1.5 text-center">อายุครรภ์ปัจจุบัน</span>
+                </button>
+            </div>
+
+            <div class="pt-1">
+                <button type="button" id="mode-btn-4" onclick="openWheelMode()"
+                    class="mode-selector-btn mode-btn-wheel w-full flex flex-col items-center justify-center px-5 py-5 cursor-pointer">
+                    <span class="text-2xl sm:text-3xl font-extrabold font-heading tracking-wide text-violet-900">
+                        <i class="fa-solid fa-dharmachakra mr-2 text-violet-700"></i>WHEEL
+                    </span>
+                    <span id="mode-sub-4" class="text-xs sm:text-sm font-semibold text-violet-800 mt-1 text-center">คำนวณอายุครรภ์จากวงล้อ</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- MODE 4: INTERACTIVE OBSTETRIC PREGNANCY WHEEL           -->
+        <!-- ======================================================= -->
+        <section id="wheel-mode-card" class="hidden card-elevated rounded-3xl border-2 border-pink-200 bg-gradient-to-b from-pink-50/50 via-white to-violet-50/40 p-5 sm:p-6 space-y-5 transition">
+            <div class="flex items-center justify-between gap-2 border-b border-pink-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="backToModeSelector()"
+                        class="px-3 py-1.5 rounded-xl bg-white hover:bg-pink-50 text-slate-800 border border-pink-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition">
+                        <i class="fa-solid fa-arrow-left text-pink-600"></i>
+                        <span>เปลี่ยนโหมด</span>
+                    </button>
+                    <h2 id="wheel-heading" class="text-base sm:text-xl font-bold font-heading text-pink-950 flex items-center gap-1.5">
+                        <span>วงล้อคำนวณอายุครรภ์</span>
+                        <span class="text-pink-500 text-sm">♥</span>
+                    </h2>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                <!-- Left / Top: Interactive Wheel SVG -->
+                <div class="lg:col-span-7 flex flex-col items-center space-y-3">
+                    <!-- Step Buttons Above Wheel (-7, -1, วันนี้, +1, +7 days) -->
+                    <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 z-20">
+                        <button type="button" onclick="stepWheelDays(-7)" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-900 border border-pink-200 text-xs font-extrabold cursor-pointer transition">-7 วัน</button>
+                        <button type="button" onclick="stepWheelDays(-1)" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-900 border border-pink-200 text-xs font-extrabold cursor-pointer transition">-1 วัน</button>
+                        <button type="button" onclick="resetWheelToToday()"
+                            class="px-3 py-1.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white border border-pink-600 text-xs font-extrabold flex items-center gap-1 shadow-xs shrink-0 cursor-pointer transition">
+                            <i class="fa-solid fa-rotate-left text-[11px]"></i>
+                            <span id="wheel-today-btn-text">วันนี้</span>
+                        </button>
+                        <button type="button" onclick="stepWheelDays(1)" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-900 border border-pink-200 text-xs font-extrabold cursor-pointer transition">+1 วัน</button>
+                        <button type="button" onclick="stepWheelDays(7)" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-900 border border-pink-200 text-xs font-extrabold cursor-pointer transition">+7 วัน</button>
+                    </div>
+
+                    <div class="relative w-full max-w-[330px] sm:max-w-[370px] aspect-square select-none touch-none flex items-center justify-center mt-2">
+                        <!-- Top Pointer (LMP Marker) -->
+                        <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center pointer-events-none">
+                            <span id="wheel-top-pointer-badge" class="px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold shadow whitespace-nowrap">♥ LMP: -</span>
+                            <div class="w-0 h-0 border-l-[7px] border-l-transparent border-r-[7px] border-r-transparent border-t-[10px] border-t-rose-500"></div>
+                        </div>
+
+                        <svg id="pregnancy-wheel-svg" viewBox="-200 -200 400 400" class="w-full h-full drop-shadow-lg cursor-grab active:cursor-grabbing">
+                            <defs>
+                                <radialGradient id="wheelCenterGrad" cx="50%" cy="50%" r="55%">
+                                    <stop offset="0%" stop-color="#fff1f2" />
+                                    <stop offset="65%" stop-color="#fbcfe8" />
+                                    <stop offset="100%" stop-color="#f472b6" />
+                                </radialGradient>
+                            </defs>
+                            <!-- Fixed Outer Calendar Ring -->
+                            <g id="wheel-outer-ring"></g>
+                            <!-- Rotatable Inner GA & EDC Disc -->
+                            <g id="wheel-rotatable-disc"></g>
+                            <!-- Center Hub -->
+                            <circle cx="0" cy="0" r="46" fill="url(#wheelCenterGrad)" stroke="#ffffff" stroke-width="3" />
+                            <text x="0" y="-12" text-anchor="middle" font-size="9.5" font-weight="800" fill="#831843">♥ GA วันนี้ ♥</text>
+                            <text id="wheel-center-ga-text" x="0" y="3" text-anchor="middle" font-size="9.5" font-weight="800" fill="#be185d">-w -d</text>
+                            <text x="0" y="16" text-anchor="middle" font-size="7.5" font-weight="700" fill="#9d174d">PREGNANCY WHEEL</text>
+                            <circle cx="0" cy="0" r="3" fill="#be185d" stroke="#fdf2f8" stroke-width="1" />
+                        </svg>
+                    </div>
+
+                    <p class="text-[11px] text-slate-500 text-center">ลากหมุนวงล้อ หรือกดปุ่มปรับวันด้านบนได้ตามสะดวก</p>
+                    <button type="button" onclick="scrollToWheelSummaryBox()"
+                        class="px-4 py-2 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white text-xs sm:text-sm font-extrabold shadow-sm flex items-center gap-2 cursor-pointer transition">
+                        <i class="fa-solid fa-angles-down"></i>
+                        <span>เลื่อนดูกล่องผลลัพธ์เต็มๆ</span>
+                    </button>
+                </div>
+
+                <!-- Right / Bottom: Live Wheel Calculation Readout -->
+                <div class="lg:col-span-5 space-y-3">
+                    <div id="wheel-summary-box" class="rounded-2xl border-2 border-pink-300 bg-gradient-to-br from-pink-50/70 via-white to-amber-50/40 p-4 space-y-3.5">
+                        <div class="flex items-center justify-between gap-2 border-b border-pink-100 pb-2">
+                        <span id="wheel-trimester-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-200">
+                            ไตรมาสที่ -
+                        </span>
+                    </div>
+
+                    <div class="bg-gradient-to-r from-pink-50 to-rose-50 rounded-2xl border-2 border-pink-300 p-3.5 shadow-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-xs font-extrabold text-pink-800">อายุครรภ์วันนี้ (GA)</p>
+                            </div>
+                            <p id="wheel-ga-main" class="text-2xl sm:text-3xl font-extrabold font-heading text-pink-950 mt-1">- สัปดาห์ - วัน</p>
+                            <p id="wheel-ga-sub" class="text-xs font-medium text-slate-700 mt-0.5">-</p>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-pink-100 p-3">
+                            <p class="text-xs font-bold text-ob-700">วันกำหนดคลอด (EDC)</p>
+                            <p id="wheel-edc-main" class="text-base font-bold font-heading text-ob-900 mt-0.5">-</p>
+                            <p id="wheel-edc-sub" class="text-xs text-slate-500">-</p>
+                        </div>
+
+                        <p id="wheel-clinical-note" class="text-xs text-slate-700 bg-white/90 rounded-xl px-3 py-2 border border-pink-100 leading-relaxed"></p>
+
+                        <div class="pt-2 border-t border-pink-100 space-y-2">
+                            <p class="text-[11px] font-bold text-slate-500 text-center">เปลี่ยนไปโหมดอื่น</p>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button type="button" onclick="switchWheelToMode(1)"
+                                    class="py-2 px-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-extrabold cursor-pointer transition">
+                                    LMP
+                                </button>
+                                <button type="button" onclick="switchWheelToMode(2)"
+                                    class="py-2 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 text-xs font-extrabold cursor-pointer transition">
+                                    EDC
+                                </button>
+                                <button type="button" onclick="switchWheelToMode(3)"
+                                    class="py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold cursor-pointer transition">
+                                    GA
+                                </button>
+                            </div>
+                            <button type="button" onclick="backToModeSelector()"
+                            class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                            <i class="fa-solid fa-arrow-left"></i>
+                            <span>กลับหน้าเลือกโหมดทั้งหมด</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 2 Bar: Active Mode & Back Button -->
+        <section id="active-workspace-bar" class="hidden card-elevated rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="backToModeSelector()"
+                    class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer transition">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span id="btn-change-mode-text">เปลี่ยนโหมด</span>
+                </button>
+                <span id="active-mode-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-ob-700 text-white">
+                    LMP
+                </span>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- CASE 1: LMP -> GA & EDC (REALTIME INLINE)               -->
+        <!-- ======================================================= -->
+        <section id="case-1-card" class="hidden card-elevated rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5 transition">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <h2 id="c1-heading" class="text-lg sm:text-2xl font-bold font-heading text-ob-900 whitespace-nowrap">
+                    กรอก LMP
+                </h2>
+                <button type="button" onclick="resetAllCases()"
+                    class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span class="btn-reset-text">ล้างค่าทั้งหมด</span>
+                </button>
+            </div>
+
+            <form onsubmit="handleCase1Submit(event)" class="space-y-4">
+                <div class="flex justify-end">
+                    <button type="button" onclick="openCalendarPicker(1)"
+                        class="px-3.5 py-2 rounded-xl bg-ob-50 hover:bg-ob-100 text-ob-900 border border-ob-200 text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer transition">
+                        <i class="fa-solid fa-calendar-days text-ob-700"></i>
+                        <span class="open-calendar-btn-text">เปิดปฏิทินเลือกวัน</span>
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div>
+                        <label id="c1-day-label" for="c1-day" class="block text-sm font-bold text-slate-800 mb-1.5">วันที่</label>
+                        <select id="c1-day" onchange="autoCalculateCase(1)"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-base font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ob-600">
+                        </select>
+                    </div>
+
+                    <div>
+                        <label id="c1-month-label" for="c1-month" class="block text-sm font-bold text-slate-800 mb-1.5">เดือน</label>
+                        <select id="c1-month" onchange="autoCalculateCase(1)"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-base font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ob-600">
+                        </select>
+                    </div>
+
+                    <div>
+                        <label id="c1-year-label" for="c1-year" class="block text-sm font-bold text-slate-800 mb-1.5">พ.ศ.</label>
+                        <select id="c1-year" onchange="autoCalculateCase(1)"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-base font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ob-600">
+                        </select>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Realtime Inline Result for Case 1 -->
+            <div id="c1-realtime-box" class="hidden rounded-2xl border-2 border-ob-600 bg-gradient-to-br from-ob-50/60 via-white to-rosewarm-50/40 p-4 sm:p-5 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
+                    <span id="c1-trimester-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">
+                        ไตรมาสที่ -
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-3.5">
+                        <p id="c1-ga-title" class="text-xs font-bold text-slate-500 mb-1">อายุครรภ์ปัจจุบัน (GA)</p>
+                        <p id="c1-ga-main" class="text-2xl sm:text-3xl font-bold font-heading text-ob-800">- สัปดาห์ - วัน</p>
+                        <p id="c1-ga-sub" class="text-xs text-slate-600 mt-1">-</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 p-3.5">
+                        <p id="c1-edc-title" class="text-xs font-bold text-slate-500 mb-1">วันกำหนดคลอด (EDC)</p>
+                        <p id="c1-edc-main" class="text-lg sm:text-xl font-bold font-heading text-rosewarm-700">-</p>
+                        <p id="c1-edc-sub" class="text-xs text-slate-600 mt-1">-</p>
+                    </div>
+                </div>
+
+                <p id="c1-clinical-note" class="text-xs sm:text-sm text-slate-700 bg-white/90 rounded-xl px-3.5 py-2 border border-slate-200/80"></p>
+
+                <div class="pt-2 border-t border-slate-200/80 space-y-2">
+                    <p class="text-[11px] font-bold text-slate-500 text-center">เปลี่ยนไปโหมดอื่น</p>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="switchWheelToMode(2)"
+                            class="py-2 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 text-xs font-extrabold cursor-pointer transition">
+                            EDC
+                        </button>
+                        <button type="button" onclick="switchWheelToMode(3)"
+                            class="py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold cursor-pointer transition">
+                            GA
+                        </button>
+                        <button type="button" onclick="openWheelMode()"
+                            class="py-2 px-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-900 border border-violet-200 text-xs font-extrabold cursor-pointer transition">
+                            WHEEL
+                        </button>
+                    </div>
+                    <button type="button" onclick="backToModeSelector()"
+                        class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>กลับหน้าเลือกโหมดทั้งหมด</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- CASE 2: EDC -> GA & LMP (REALTIME INLINE)               -->
+        <!-- ======================================================= -->
+        <section id="case-2-card" class="hidden card-elevated rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5 transition">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <h2 id="c2-heading" class="text-lg sm:text-2xl font-bold font-heading text-rosewarm-700 whitespace-nowrap">
+                    กรอก EDC
+                </h2>
+                <button type="button" onclick="resetAllCases()"
+                    class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span class="btn-reset-text">ล้างค่าทั้งหมด</span>
+                </button>
+            </div>
+
+            <form onsubmit="handleCase2Submit(event)" class="space-y-4">
+                <div class="flex justify-end">
+                    <button type="button" onclick="openCalendarPicker(2)"
+                        class="px-3.5 py-2 rounded-xl bg-rosewarm-50 hover:bg-rosewarm-100 text-rosewarm-700 border border-rose-200 text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer transition">
+                        <i class="fa-solid fa-calendar-days text-rosewarm-600"></i>
+                        <span class="open-calendar-btn-text">เปิดปฏิทินเลือกวัน</span>
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div>
+                        <label id="c2-day-label" for="c2-day" class="block text-sm font-bold text-slate-800 mb-1.5">วันที่</label>
+                        <select id="c2-day" onchange="autoCalculateCase(2)"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-base font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ob-600">
+                        </select>
+                    </div>
+
+                    <div>
+                        <label id="c2-month-label" for="c2-month" class="block text-sm font-bold text-slate-800 mb-1.5">เดือน</label>
+                        <select id="c2-month" onchange="autoCalculateCase(2)"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-base font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ob-600">
+                        </select>
+                    </div>
+
+                    <div>
+                        <label id="c2-year-label" for="c2-year" class="block text-sm font-bold text-slate-800 mb-1.5">พ.ศ.</label>
+                        <select id="c2-year" onchange="autoCalculateCase(2)"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-base font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ob-600">
+                        </select>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Realtime Inline Result for Case 2 -->
+            <div id="c2-realtime-box" class="hidden rounded-2xl border-2 border-rosewarm-600 bg-gradient-to-br from-rosewarm-50/50 via-white to-ob-50/40 p-4 sm:p-5 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
+                    <span id="c2-trimester-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">
+                        ไตรมาสที่ -
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-3.5">
+                        <p id="c2-ga-title" class="text-xs font-bold text-slate-500 mb-1">อายุครรภ์ปัจจุบัน (GA)</p>
+                        <p id="c2-ga-main" class="text-2xl sm:text-3xl font-bold font-heading text-ob-800">- สัปดาห์ - วัน</p>
+                        <p id="c2-ga-sub" class="text-xs text-slate-600 mt-1">-</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 p-3.5">
+                        <p id="c2-lmp-title" class="text-xs font-bold text-slate-500 mb-1">วันแรกประจำเดือนครั้งสุดท้าย (LMP)</p>
+                        <p id="c2-lmp-main" class="text-lg sm:text-xl font-bold font-heading text-slate-900">-</p>
+                        <p id="c2-lmp-sub" class="text-xs text-slate-600 mt-1">-</p>
+                    </div>
+                </div>
+
+                <p id="c2-clinical-note" class="text-xs sm:text-sm text-slate-700 bg-white/90 rounded-xl px-3.5 py-2 border border-slate-200/80"></p>
+
+                <div class="pt-2 border-t border-slate-200/80 space-y-2">
+                    <p class="text-[11px] font-bold text-slate-500 text-center">เปลี่ยนไปโหมดอื่น</p>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="switchWheelToMode(1)"
+                            class="py-2 px-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-extrabold cursor-pointer transition">
+                            LMP
+                        </button>
+                        <button type="button" onclick="switchWheelToMode(3)"
+                            class="py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold cursor-pointer transition">
+                            GA
+                        </button>
+                        <button type="button" onclick="openWheelMode()"
+                            class="py-2 px-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-900 border border-violet-200 text-xs font-extrabold cursor-pointer transition">
+                            WHEEL
+                        </button>
+                    </div>
+                    <button type="button" onclick="backToModeSelector()"
+                        class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>กลับหน้าเลือกโหมดทั้งหมด</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- CASE 3: CURRENT GA -> EDC & LMP (REALTIME INLINE)       -->
+        <!-- ======================================================= -->
+        <section id="case-3-card" class="hidden card-elevated rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5 transition">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <h2 id="c3-heading" class="text-lg sm:text-2xl font-bold font-heading text-amber-800 whitespace-nowrap">
+                    กรอก GA
+                </h2>
+                <button type="button" onclick="resetAllCases()"
+                    class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span class="btn-reset-text">ล้างค่าทั้งหมด</span>
+                </button>
+            </div>
+
+            <form onsubmit="handleCase3Submit(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label id="c3-weeks-label" for="c3-weeks" class="block text-sm font-bold text-slate-800 mb-1.5">สัปดาห์</label>
+                        <div class="flex items-center gap-2.5">
+                            <select id="c3-weeks" onchange="autoCalculateCase(3)"
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-base font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ob-600">
+                            </select>
+                            <span id="c3-weeks-unit" class="text-sm font-bold text-slate-700 shrink-0">สัปดาห์</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label id="c3-days-label" for="c3-days" class="block text-sm font-bold text-slate-800 mb-1.5">วัน</label>
+                        <div class="flex items-center gap-2.5">
+                            <select id="c3-days" onchange="autoCalculateCase(3)"
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-base font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ob-600">
+                            </select>
+                            <span id="c3-days-unit" class="text-sm font-bold text-slate-700 shrink-0">วัน</span>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Realtime Inline Result for Case 3 -->
+            <div id="c3-realtime-box" class="hidden rounded-2xl border-2 border-amber-500 bg-gradient-to-br from-amber-50/50 via-white to-ob-50/40 p-4 sm:p-5 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
+                    <span id="c3-trimester-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">
+                        ไตรมาสที่ -
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-3.5">
+                        <p id="c3-edc-title" class="text-xs font-bold text-slate-500 mb-1">วันกำหนดคลอด (EDC)</p>
+                        <p id="c3-edc-main" class="text-lg sm:text-xl font-bold font-heading text-rosewarm-700">-</p>
+                        <p id="c3-edc-sub" class="text-xs text-slate-600 mt-1">-</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 p-3.5">
+                        <p id="c3-lmp-title" class="text-xs font-bold text-slate-500 mb-1">วันแรกประจำเดือนครั้งสุดท้าย (LMP)</p>
+                        <p id="c3-lmp-main" class="text-lg sm:text-xl font-bold font-heading text-slate-900">-</p>
+                        <p id="c3-lmp-sub" class="text-xs text-slate-600 mt-1">-</p>
+                    </div>
+                </div>
+
+                <p id="c3-clinical-note" class="text-xs sm:text-sm text-slate-700 bg-white/90 rounded-xl px-3.5 py-2 border border-slate-200/80"></p>
+
+                <div class="pt-2 border-t border-slate-200/80 space-y-2">
+                    <p class="text-[11px] font-bold text-slate-500 text-center">เปลี่ยนไปโหมดอื่น</p>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="switchWheelToMode(1)"
+                            class="py-2 px-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-extrabold cursor-pointer transition">
+                            LMP
+                        </button>
+                        <button type="button" onclick="switchWheelToMode(2)"
+                            class="py-2 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 text-xs font-extrabold cursor-pointer transition">
+                            EDC
+                        </button>
+                        <button type="button" onclick="openWheelMode()"
+                            class="py-2 px-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-900 border border-violet-200 text-xs font-extrabold cursor-pointer transition">
+                            WHEEL
+                        </button>
+                    </div>
+                    <button type="button" onclick="backToModeSelector()"
+                        class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>กลับหน้าเลือกโหมดทั้งหมด</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- MODULE: PRE-PREGNANCY & POSTPARTUM BMI CALCULATOR        -->
+        <!-- ======================================================= -->
+        <section id="bmi-calculator-card" class="hidden card-elevated rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5 transition">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="backToWelcomeHub()"
+                        class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition">
+                        <i class="fa-solid fa-house"></i>
+                        <span class="btn-home-text">หน้าแรก</span>
+                    </button>
+                    <h2 id="bmi-heading" class="text-base sm:text-xl font-bold font-heading text-blue-900">
+                        Calculate BMI
+                    </h2>
+                </div>
+                <button type="button" onclick="resetBmiForm()"
+                    class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span class="btn-reset-text">ล้างค่าทั้งหมด</span>
+                </button>
+            </div>
+
+            <!-- Sub-view Switcher inside BMI Module -->
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl">
+                <button type="button" id="bmi-tab-calc" onclick="switchBmiSubTab('calc')"
+                    class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-white text-blue-900 shadow-xs cursor-pointer transition">
+                    <i class="fa-solid fa-weight-scale mr-1"></i>
+                    <span id="bmi-tab-calc-label">คำนวณ BMI</span>
+                </button>
+                <button type="button" id="bmi-tab-ga-gain" onclick="switchBmiSubTab('ga-gain')"
+                    class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 cursor-pointer transition">
+                    <i class="fa-solid fa-chart-line mr-1"></i>
+                    <span id="bmi-tab-ga-label">เกณฑ์ นน. ตามอายุครรภ์</span>
+                </button>
+            </div>
+
+            <!-- SUB-VIEW 1: ORIGINAL BMI CALCULATOR -->
+            <div id="bmi-subview-calc" class="space-y-5">
+                <form onsubmit="calculateBmi(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <div>
+                            <label id="bmi-height-label" for="bmi-height" class="block text-sm font-bold text-slate-800 mb-1.5">ส่วนสูง (ซม.)</label>
+                            <select id="bmi-height" onchange="calculateBmi(null, false)"
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-base font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            </select>
+                        </div>
+
+                        <div>
+                            <label id="bmi-pre-weight-label" for="bmi-pre-weight" class="block text-sm font-bold text-slate-800 mb-1.5">น้ำหนักก่อนตั้งครรภ์ (กก.)</label>
+                            <select id="bmi-pre-weight" onchange="calculateBmi(null, false)"
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-base font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            </select>
+                        </div>
+
+                        <div>
+                            <label id="bmi-post-weight-label" for="bmi-post-weight" class="block text-sm font-bold text-slate-800 mb-1.5">น้ำหนักหลังตั้งครรภ์ (กก.)</label>
+                            <select id="bmi-post-weight" onfocus="scrollPostWeightTo60(this)" onmousedown="scrollPostWeightTo60(this)" onchange="calculateBmi(null, false)"
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-base font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            </select>
+                        </div>
+                    </div>
+                </form>
+
+                <div id="bmi-result-box" class="hidden rounded-2xl border-2 border-blue-600 bg-gradient-to-br from-blue-50/70 via-white to-ob-50/40 p-4 sm:p-5 space-y-3.5">
+                    <div class="grid grid-cols-1 gap-3">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-3.5">
+                            <p id="bmi-pre-title" class="text-xs font-bold text-slate-500 mb-1">BMI ปัจจุบัน / ก่อนตั้งครรภ์</p>
+                            <p id="bmi-pre-val" class="text-2xl sm:text-3xl font-bold font-heading text-blue-900">-</p>
+                            <p id="bmi-pre-cat" class="text-xs font-semibold text-slate-700 mt-1">-</p>
+                            <p id="bmi-pre-alert" class="hidden text-xs font-bold rounded-lg px-2.5 py-1.5 mt-2 whitespace-pre-line"></p>
+                        </div>
+                        <div id="bmi-post-card" class="hidden bg-white rounded-2xl border border-slate-200 p-3.5">
+                            <p id="bmi-post-title" class="text-xs font-bold text-slate-500 mb-1">BMI หลังตั้งครรภ์</p>
+                            <p id="bmi-post-val" class="text-2xl sm:text-3xl font-bold font-heading text-ob-800">-</p>
+                            <p id="bmi-post-cat" class="text-xs font-semibold text-slate-700 mt-1">-</p>
+                            <p id="bmi-post-alert" class="hidden text-xs font-bold rounded-lg px-2.5 py-1.5 mt-2 whitespace-pre-line"></p>
+                        </div>
+                    </div>
+
+                    <div id="bmi-extra-summary-box" class="hidden bg-white/95 rounded-xl px-3.5 py-2.5 border border-slate-200/80 space-y-1">
+                        <p id="bmi-diff-weight" class="text-xs sm:text-sm font-bold text-slate-800">-</p>
+                        <p id="bmi-diff-val" class="text-xs sm:text-sm text-slate-700">-</p>
+                        <p id="bmi-alert-note" class="hidden text-xs sm:text-sm font-bold rounded-lg px-2.5 py-1.5 mt-1 whitespace-pre-line"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB-VIEW 2: GESTATIONAL AGE WEEKLY WEIGHT GAIN ADVISOR -->
+            <div id="bmi-subview-ga-gain" class="hidden space-y-4">
+                <div class="rounded-2xl bg-blue-50/70 border border-blue-200 px-3.5 py-2.5 text-xs text-blue-900">
+                    <div id="ga-gain-ref-line" class="min-w-0 break-words leading-relaxed space-y-0.5">
+                        <p class="text-[11px] text-blue-800/90 flex items-center gap-1">
+                            <i class="fa-solid fa-circle-info text-blue-700 shrink-0"></i>
+                            <span>อ้างอิงจากส่วนสูงและน้ำหนักก่อนตั้งครรภ์</span>
+                        </p>
+                        <div class="flex items-center justify-between gap-2">
+                            <p id="ga-gain-ref-bold" class="font-bold text-sm text-blue-950 leading-snug min-w-0">
+                                BMI ของคุณ -
+                            </p>
+                            <button type="button" onclick="switchBmiSubTab('calc')" class="underline font-bold text-blue-700 hover:text-blue-900 shrink-0 cursor-pointer">
+                                แก้ไข BMI
+                            </button>
+                        </div>
+                        <p id="ga-gain-ref-group" class="font-normal text-xs text-blue-800 leading-snug">
+                            (-)
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div class="sm:col-span-2 min-w-0">
+                        <label class="block text-sm font-bold text-slate-800 mb-1.5">อายุครรภ์ (สัปดาห์ / วัน)</label>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <select id="ga-gain-weeks" aria-label="อายุครรภ์ (สัปดาห์)" onchange="calculateWeeklyWeightGain(false)"
+                                    class="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-2.5 sm:px-3 py-2.5 text-base font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </select>
+                                <span class="text-xs sm:text-sm font-bold text-slate-700 shrink-0 whitespace-nowrap">สัปดาห์</span>
+                            </div>
+
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <select id="ga-gain-days" aria-label="อายุครรภ์ (วัน)" onchange="calculateWeeklyWeightGain(false)"
+                                    class="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-2.5 sm:px-3 py-2.5 text-base font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </select>
+                                <span class="text-xs sm:text-sm font-bold text-slate-700 shrink-0 whitespace-nowrap">วัน</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="min-w-0">
+                        <label for="ga-gain-current-weight" class="block text-sm font-bold text-slate-800 mb-1.5 break-words">น้ำหนักปัจจุบัน (กก.) <span class="text-slate-400 font-normal">(ถ้ามี)</span></label>
+                        <select id="ga-gain-current-weight" onfocus="scrollCurrentWeightTo60(this)" onmousedown="scrollCurrentWeightTo60(this)" onchange="playSelectChimeSound(); onGaGainCurrentWeightChange()"
+                            class="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-base font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </select>
+                    </div>
+                </div>
+
+                <div id="ga-gain-result-box" class="hidden rounded-2xl border-2 border-ob-600 bg-gradient-to-br from-ob-50/70 via-white to-blue-50/40 p-4 sm:p-5 space-y-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
+                        <span id="ga-gain-trimester-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-900 border border-sky-200 break-words max-w-full">
+                            ไตรมาสที่ 1
+                        </span>
+                        <span id="ga-gain-bmi-group-badge" class="hidden px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-900 break-words max-w-full">
+                            เกณฑ์ปกติ
+                        </span>
+                    </div>
+
+                    <!-- Comparison & Alert Box when current weight is selected -->
+                    <div id="ga-gain-status-card" class="hidden rounded-2xl px-4 py-3 border space-y-2">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span id="ga-gain-focus-pill" class="inline-flex w-fit px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-white/90 text-slate-900 shrink-0">โฟกัส</span>
+                                <span id="ga-gain-focus-changed-badge" class="hidden inline-flex w-fit px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-900/10 text-slate-900 shrink-0">อัปเดตข้อมูลคำนวณแล้ว</span>
+                            </div>
+                            <p id="ga-gain-actual-diff" class="text-xs sm:text-sm font-bold break-words leading-snug">-</p>
+                        </div>
+                        <p id="ga-gain-alert-msg" class="text-xs sm:text-sm font-extrabold leading-relaxed break-words pt-1 border-t border-black/10">-</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="hidden bg-white rounded-2xl border border-slate-200 p-3.5 min-w-0">
+                            <p class="text-xs font-bold text-slate-500 mb-1 break-words">เกณฑ์เพิ่มต่อสัปดาห์</p>
+                            <p id="ga-gain-weekly-rate" class="text-lg sm:text-xl font-bold font-heading text-ob-800 break-words">-</p>
+                            <p id="ga-gain-weekly-note" class="text-xs text-slate-600 mt-1 break-words leading-relaxed">-</p>
+                        </div>
+
+                        <div class="hidden bg-white rounded-2xl border border-slate-200 p-3.5 min-w-0">
+                            <p class="text-xs font-bold text-slate-500 mb-1 break-words">เกณฑ์สะสม ณ อายุครรภ์นี้</p>
+                            <p id="ga-gain-expected-total" class="text-lg sm:text-xl font-bold font-heading text-blue-900 break-words">-</p>
+                            <p id="ga-gain-fullterm-goal" class="text-xs text-slate-600 mt-1 break-words leading-relaxed">-</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Always-visible Weight Guideline Header with Expandable Advice Button -->
+                <div id="outside-weight-guide-box" class="space-y-3">
+                    <div class="flex items-center justify-start">
+                        <button type="button" id="toggle-outside-guide-btn" onclick="toggleOutsideWeightGuide()"
+                            class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition">
+                            <i class="fa-solid fa-lightbulb text-amber-500"></i>
+                            <span id="toggle-outside-guide-label">คำแนะนำ</span>
+                            <i id="toggle-outside-guide-icon" class="fa-solid fa-chevron-down text-[10px]"></i>
+                        </button>
+                    </div>
+
+                    <div id="outside-weight-guide-content" class="hidden pt-2.5 border-t border-slate-100 space-y-2.5 text-xs text-slate-700">
+                        <p class="font-bold text-slate-900">
+                            เกณฑ์ นน. ตามอายุครรภ์
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div id="outside-tri-card-1" class="rounded-xl p-2.5 border border-slate-200 bg-slate-50 min-w-0">
+                                <p class="font-bold text-slate-800">ไตรมาสที่ 1 (0 - 13+6 สัปดาห์)</p>
+                                <p id="outside-tri-rate-1" class="text-ob-800 font-semibold mt-0.5 break-words leading-snug">รวม 0.5 - 2.0 กก.</p>
+                            </div>
+                            <div id="outside-tri-card-2" class="rounded-xl p-2.5 border border-slate-200 bg-slate-50 min-w-0">
+                                <p class="font-bold text-slate-800">ไตรมาสที่ 2 (14+0 - 27+6 สัปดาห์)</p>
+                                <p id="outside-tri-rate-2" class="text-ob-800 font-semibold mt-0.5 break-words leading-snug">0.35 - 0.50 กก./wk</p>
+                            </div>
+                            <div id="outside-tri-card-3" class="rounded-xl p-2.5 border border-slate-200 bg-slate-50 min-w-0">
+                                <p class="font-bold text-slate-800">ไตรมาสที่ 3 (28+0 - 40+0 สัปดาห์)</p>
+                                <p id="outside-tri-rate-3" class="text-ob-800 font-semibold mt-0.5 break-words leading-snug">0.35 - 0.50 กก./wk</p>
+                            </div>
+                        </div>
+                        <div id="outside-weight-fullterm-note" class="rounded-xl bg-blue-50/80 border border-blue-200/80 px-3 py-2 text-blue-950 break-words leading-relaxed space-y-0.5">
+                            <p id="outside-fullterm-bmi-line" class="font-bold">BMI ปกติ 18.5 - 24.9</p>
+                            <p class="font-semibold text-slate-700">น้ำหนักเหมาะสมตลอดการตั้งครรภ์</p>
+                            <p id="outside-fullterm-range-line" class="font-extrabold text-blue-900">+11.5 ถึง +16.0 กก.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer id="footer-text" class="hidden border-t border-slate-200 bg-white py-4 px-4 text-center text-xs text-slate-500 mt-6 space-y-1">
+        <p id="footer-line-1">ระบบช่วยคำนวณอายุครรภ์และวันกำหนดคลอด</p>
+        <p id="footer-line-2">ใช้สำหรับประกอบการประเมินทางคลินิกเบื้องต้น</p>
+    </footer>
+
+    <script>
+        // =====================================================================
+        // 1. MULTI-LANGUAGE DICTIONARY & CALENDAR CONSTANTS
+        // =====================================================================
+        const I18N = {
+            th: {
+                htmlLang: "th",
+                appTitle: "คำนวณอายุครรภ์และวันกำหนดคลอด",
+                bmiAppTitle: "คำนวณ BMI",
+                welcomeHeading: "ระบบช่วยคำนวณด้านสูติศาสตร์",
+                welcomeSubtitle: "เลือกบริการที่ต้องการใช้งาน",
+                hubTitleGa: "คำนวณอายุครรภ์",
+                hubSubGa: "LMP / EDC / GA",
+                hubTitleBmi: "คำนวณ BMI",
+                hubSubBmi: "Pre-pregnancy & Postpartum BMI",
+                homeBtn: "หน้าแรก",
+                bmiHeading: "คำนวณ BMI",
+                bmiHeightLabel: "ส่วนสูง (ซม.)",
+                bmiPreWeightLabel: "น้ำหนักตัว / ก่อนตั้งครรภ์ (กก.)",
+                bmiPostWeightLabel: "น้ำหนักหลังตั้งครรภ์ (กก.)",
+                bmiPreTitle: "BMI ปัจจุบัน / ก่อนตั้งครรภ์",
+                bmiPostTitle: "BMI หลังตั้งครรภ์",
+                bmiUnderweight: "น้ำหนักน้อยกว่าเกณฑ์ (< 18.5)",
+                bmiNormal: "สมส่วน / ปกติ (18.5 - 24.9)",
+                bmiOverweight: "น้ำหนักเกิน (25.0 - 29.9)",
+                bmiObese: "โรคอ้วน (≥ 30.0)",
+                bmiInvalidInput: "กรุณากรอกส่วนสูงและน้ำหนักให้ถูกต้อง",
+                bmiWeightDiff: (kg) => `ส่วนต่างน้ำหนัก: ${kg >= 0 ? "+" : ""}${kg.toFixed(1)} กก.`,
+                bmiValDiff: (diff) => `ส่วนต่างค่า BMI: ${diff >= 0 ? "+" : ""}${diff.toFixed(2)}`,
+                bmiAlertUnder: "แจ้งเตือน: ค่า BMI ต่ำกว่าเกณฑ์ (< 18.5)",
+                bmiAlertOver: "แจ้งเตือน: ค่า BMI เกินเกณฑ์ (≥ 25.0)",
+                todayLabel: "วันที่ปัจจุบัน:",
+                resetBtn: "ล้างค่าทั้งหมด",
+                selectModeHeading: "เลือกวิธีคำนวณ",
+                modeSub1: "วันแรกประจำเดือน",
+                modeSub2: "วันกำหนดคลอด",
+                modeSub3: "อายุครรภ์ปัจจุบัน",
+                modeSub4: "คำนวณอายุครรภ์จากวงล้อ",
+                changeMode: "เปลี่ยนโหมด",
+                modePill1: "โหมด LMP",
+                modePill2: "โหมด EDC",
+                modePill3: "โหมด GA",
+                c1Heading: "กรอก LMP",
+                c2Heading: "กรอก EDC",
+                c3Heading: "กรอก GA",
+                dayLabel: "วันที่",
+                monthLabel: "เดือน",
+                yearLabel: "พ.ศ.",
+                weeksLabel: "สัปดาห์",
+                daysLabel: "วัน",
+                copyBtn: "คัดลอก",
+                gaResultTitle: "อายุครรภ์ปัจจุบัน (GA)",
+                edcResultTitle: "วันกำหนดคลอด (EDC)",
+                lmpResultTitle: "วันแรกประจำเดือนครั้งสุดท้าย (LMP)",
+                alertTitle: "กรุณาระบุข้อมูลใหม่",
+                alertBtn: "ตกลง / ระบุใหม่",
+                openCalendarBtn: "เปิดปฏิทินเลือกวัน",
+                calendarTitleLmp: "เลือกวัน LMP จากปฏิทิน",
+                calendarTitleEdc: "เลือกวัน EDC จากปฏิทิน",
+                calendarTodayBtn: "วันนี้",
+                calendarCloseBtn: "ปิด",
+                shortDaysOfWeek: ["อา", "จ", "អ", "พ", "พฤ", "ศ", "ส"],
+                invalidDateMsg: "วันที่ในปฏิทินไม่ถูกต้อง กรุณาระบุวันเดือนปีใหม่",
+                toastCopied: "คัดลอกสรุปผลคำนวณเรียบร้อยแล้ว",
+                toastCopyFail: "ไม่สามารถคัดลอกอัตโนมัติได้",
+                toastReset: "ล้างค่าทั้งหมดเรียบร้อยแล้ว",
+                footerLine1: "ระบบช่วยคำนวณอายุครรภ์และวันกำหนดคลอด",
+                footerLine2: "ใช้สำหรับประกอบการประเมินทางคลินิกเบื้องต้น",
+                bmiFooterLine1: "ระบบคำนวณ BMI ก่อนและหลังตั้งครรภ์",
+                bmiFooterLine2: "ใช้สำหรับติดตามน้ำหนักและประเมินดัชนีมวลกายเบื้องต้น",
+                useBuddhistYear: true,
+                months: [
+                    "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน",
+                    "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม",
+                    "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+                ],
+                daysOfWeek: [
+                    "วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ",
+                    "วันพฤหัสบดี", "วันศุกร์", "วันเสาร์"
+                ],
+                formatHeaderDate: (dow, d, m, y) => `${dow}ที่ ${d} ${m} พ.ศ. ${y}`,
+                formatFullDate: (d, m, y) => `${d} ${m} พ.ศ. ${y}`,
+                formatGa: (w, d) => `${w} สัปดาห์ ${d} วัน`,
+                formatGaSub: (total, rem) => `รวม ${total} วัน (เหลืออีก ${rem} วันถึงกำหนดคลอด)`,
+                gaNotReachedNeg: (w, d) => `GA ยังไม่ถึง (คำนวณได้ -${w} สัปดาห์ ${d} วัน / ยังไม่ถึงวันตั้งครรภ์) กรุณาระบุใหม่`,
+                gaNotReachedZero: () => `GA ยังไม่ถึง (คำนวณได้ 0 สัปดาห์ 0 วัน) กรุณาระบุใหม่`,
+                gaOverdue: (w, d) => `GA เกินกำหนด (คำนวณได้ ${w} สัปดาห์ ${d} วัน) กรุณาระบุใหม่`,
+                trimester1: "ไตรมาสที่ 1 (First Trimester)",
+                note1: "ช่วง 0 - 13+6 สัปดาห์: แนะนำฝากครรภ์ครั้งแรก ตรวจคัดกรองพื้นฐาน และรับโฟลิก",
+                trimester2: "ไตรมาสที่ 2 (Second Trimester)",
+                note2: "ช่วง 14+0 - 27+6 สัปดาห์: ติดตามการเจริญเติบโต อัลตราซาวด์คัดกรองความผิดปกติ และตรวจคัดกรองเบาหวาน",
+                trimester3: "ไตรมาสที่ 3 (Third Trimester)",
+                note3: "ช่วง 28+0 - 40+0 สัปดาห์: นับลูกดิ้น เฝ้าระวังภาวะครรภ์เป็นพิษ และเตรียมความพร้อมสำหรับการคลอด",
+                summaryHeader: (dateStr) => `ผลคำนวณอายุครรภ์ (ณ วันที่ ${dateStr})`,
+                summaryGa: (ga) => `- อายุครรภ์ (GA): ${ga}`,
+                summaryEdc: (edc, dow) => `- วันกำหนดคลอด (EDC): ${edc} (${dow})`,
+                summaryLmp: (lmp, dow) => `- วันแรกประจำเดือนครั้งสุดท้าย (LMP): ${lmp} (${dow})`,
+                summaryTri: (tri) => `- ระยะการตั้งครรภ์: ${tri}`
+            },
+            en: {
+                htmlLang: "en",
+                appTitle: "Gestational Age & Due Date Calculator",
+                bmiAppTitle: "Pre-pregnancy & Postpartum BMI Calculator",
+                welcomeHeading: "Obstetric Calculation Hub",
+                welcomeSubtitle: "Choose the calculator you want to open",
+                hubTitleGa: "Gestational Age Calculator",
+                hubSubGa: "LMP / EDC / GA",
+                hubTitleBmi: "Pre-pregnancy & Postpartum BMI",
+                hubSubBmi: "BMI Before & After Pregnancy",
+                homeBtn: "Home",
+                bmiHeading: "Calculate BMI",
+                bmiHeightLabel: "Height (cm)",
+                bmiPreWeightLabel: "Weight / Pre-pregnancy Weight (kg)",
+                bmiPostWeightLabel: "Postpartum Weight (kg)",
+                bmiPreTitle: "Current / Pre-pregnancy BMI",
+                bmiPostTitle: "Postpartum BMI",
+                bmiUnderweight: "Underweight (< 18.5)",
+                bmiNormal: "Normal weight (18.5 - 24.9)",
+                bmiOverweight: "Overweight (25.0 - 29.9)",
+                bmiObese: "Obesity (≥ 30.0)",
+                bmiInvalidInput: "Please enter valid height and weight values.",
+                bmiWeightDiff: (kg) => `Weight change: ${kg >= 0 ? "+" : ""}${kg.toFixed(1)} kg`,
+                bmiValDiff: (diff) => `BMI change: ${diff >= 0 ? "+" : ""}${diff.toFixed(2)}`,
+                bmiAlertUnder: "Alert: BMI is below normal range (< 18.5)",
+                bmiAlertOver: "Alert: BMI is above normal range (≥ 25.0)",
+                todayLabel: "Current Date:",
+                resetBtn: "Reset All",
+                selectModeHeading: "Select Calculation Method",
+                modeSub1: "Last Menstrual Period",
+                modeSub2: "Estimated Due Date",
+                modeSub3: "Current Gestational Age",
+                modeSub4: "Calculate GA from Wheel",
+                changeMode: "Change Mode",
+                modePill1: "LMP Mode",
+                modePill2: "EDC Mode",
+                modePill3: "GA Mode",
+                c1Heading: "Enter LMP",
+                c2Heading: "Enter EDC",
+                c3Heading: "Enter Current GA",
+                dayLabel: "Day",
+                monthLabel: "Month",
+                yearLabel: "Year (AD)",
+                weeksLabel: "Weeks",
+                daysLabel: "Days",
+                copyBtn: "Copy",
+                gaResultTitle: "Current Gestational Age (GA)",
+                edcResultTitle: "Estimated Due Date (EDC)",
+                lmpResultTitle: "Last Menstrual Period (LMP)",
+                alertTitle: "Please Re-enter Value",
+                alertBtn: "OK / Re-enter",
+                openCalendarBtn: "Pick from Calendar",
+                calendarTitleLmp: "Pick LMP from Calendar",
+                calendarTitleEdc: "Pick EDC from Calendar",
+                calendarTodayBtn: "Today",
+                calendarCloseBtn: "Close",
+                shortDaysOfWeek: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+                invalidDateMsg: "Invalid calendar date. Please select a valid date.",
+                toastCopied: "Summary copied to clipboard",
+                toastCopyFail: "Unable to copy automatically",
+                toastReset: "All values have been reset",
+                footerLine1: "Gestational Age & EDC Calculator",
+                footerLine2: "For preliminary clinical reference",
+                bmiFooterLine1: "Pre-pregnancy & Postpartum BMI Calculator",
+                bmiFooterLine2: "For weight tracking and preliminary BMI assessment",
+                useBuddhistYear: false,
+                months: [
+                    "January", "February", "March", "April",
+                    "May", "June", "July", "August",
+                    "September", "October", "November", "December"
+                ],
+                daysOfWeek: [
+                    "Sunday", "Monday", "Tuesday", "Wednesday",
+                    "Thursday", "Friday", "Saturday"
+                ],
+                formatHeaderDate: (dow, d, m, y) => `${dow}, ${d} ${m} ${y}`,
+                formatFullDate: (d, m, y) => `${d} ${m} ${y}`,
+                formatGa: (w, d) => `${w} weeks ${d} days`,
+                formatGaSub: (total, rem) => `Total ${total} days (${rem} days remaining until due date)`,
+                gaNotReachedNeg: (w, d) => `GA not yet reached (calculated -${w} weeks ${d} days). Please re-enter.`,
+                gaNotReachedZero: () => `GA is 0 weeks 0 days. Please re-enter.`,
+                gaOverdue: (w, d) => `GA exceeds 40 weeks (calculated ${w} weeks ${d} days). Please re-enter.`,
+                trimester1: "1st Trimester",
+                note1: "0 - 13+6 weeks: First antenatal visit, baseline screening, and folic acid supplementation.",
+                trimester2: "2nd Trimester",
+                note2: "14+0 - 27+6 weeks: Fetal growth monitoring, anomaly scan, and gestational diabetes screening.",
+                trimester3: "3rd Trimester",
+                note3: "28+0 - 40+0 weeks: Fetal movement counting, preeclampsia monitoring, and delivery preparation.",
+                summaryHeader: (dateStr) => `Gestational Age Summary (as of ${dateStr})`,
+                summaryGa: (ga) => `- Gestational Age (GA): ${ga}`,
+                summaryEdc: (edc, dow) => `- Estimated Due Date (EDC): ${edc} (${dow})`,
+                summaryLmp: (lmp, dow) => `- Last Menstrual Period (LMP): ${lmp} (${dow})`,
+                summaryTri: (tri) => `- Trimester: ${tri}`
+            },
+            my: {
+                htmlLang: "my",
+                appTitle: "ကိုယ်ဝန်နှင့် မီးဖွားရက် တွက်စက်",
+                bmiAppTitle: "ကိုယ်ဝန်မဆောင်မီနှင့် မီးဖွားပြီး BMI တွက်စက်",
+                welcomeHeading: "ကိုယ်ဝန်ဆောင် တွက်ချက်မှုစနစ်",
+                welcomeSubtitle: "အသုံးပြုလိုသော ကဏ္ဍကို ရွေးချယ်ပါ",
+                hubTitleGa: "ကိုယ်ဝန်သက်တမ်း တွက်ရန်",
+                hubSubGa: "LMP / EDC / GA",
+                hubTitleBmi: "ကိုယ်ဝန်မဆောင်မီနှင့် မီးဖွားပြီး BMI",
+                hubSubBmi: "Pre-pregnancy & Postpartum BMI",
+                homeBtn: "ပင်မစာမျက်နှာ",
+                bmiHeading: "ကိုယ်ဝန်မဆောင်မီနှင့် မီးဖွားပြီး BMI",
+                bmiHeightLabel: "အရပ် (စင်တီမီတာ)",
+                bmiPreWeightLabel: "ကိုယ်အလေးချိန် / ကိုယ်ဝန်မဆောင်မီ (ကီလိုဂရမ်)",
+                bmiPostWeightLabel: "မီးဖွားပြီး ကိုယ်အလေးချိန် (ကီလိုဂရမ်)",
+                bmiPreTitle: "လက်ရှိ / ကိုယ်ဝန်မဆောင်မီ BMI",
+                bmiPostTitle: "မီးဖွားပြီး BMI",
+                bmiUnderweight: "ပေါင်မပြည့်ပါ (< 18.5)",
+                bmiNormal: "ပုံမှန် (18.5 - 24.9)",
+                bmiOverweight: "ဝနေသည် (25.0 - 29.9)",
+                bmiObese: "အဝလွန်သည် (≥ 30.0)",
+                bmiInvalidInput: "အရပ်နှင့် ကိုယ်အလေးချိန်ကို မှန်ကန်စွာ ထည့်သွင်းပါ။",
+                bmiWeightDiff: (kg) => `ကိုယ်အလေးချိန် ပြောင်းလဲမှု: ${kg >= 0 ? "+" : ""}${kg.toFixed(1)} ကီလို`,
+                bmiValDiff: (diff) => `BMI ပြောင်းလဲမှု: ${diff >= 0 ? "+" : ""}${diff.toFixed(2)}`,
+                bmiAlertUnder: "သတိပေးချက်: BMI သည် ပုံမှန်အောက် လျော့နည်းနေပါသည် (< 18.5)",
+                bmiAlertOver: "သတိပေးချက်: BMI သည် ပုံမှန်ထက် ကျော်လွန်နေပါသည် (≥ 25.0)",
+                todayLabel: "ယနေ့ရက်စွဲ:",
+                resetBtn: "အားလုံးပြန်စရန်",
+                selectModeHeading: "တွက်နည်း ရွေးချယ်ပါ",
+                modeSub1: "နောက်ဆုံးရာသီလာရက်",
+                modeSub2: "မီးဖွားမည့် ခန့်မှန်းရက်",
+                modeSub3: "လက်ရှိ ကိုယ်ဝန်သက်တမ်း",
+                modeSub4: "စက်ဝိုင်းမှ ကိုယ်ဝန်သက်တမ်းတွက်ရန်",
+                changeMode: "နည်းလမ်းပြောင်းရန်",
+                modePill1: "LMP စနစ်",
+                modePill2: "EDC စနစ်",
+                modePill3: "GA စနစ်",
+                c1Heading: "LMP ရက်စွဲရွေးပါ",
+                c2Heading: "EDC ရက်စွဲရွေးပါ",
+                c3Heading: "GA သက်တမ်းရွေးပါ",
+                dayLabel: "ရက်",
+                monthLabel: "လ",
+                yearLabel: "ခုနှစ်",
+                weeksLabel: "ရက်သတ္တပတ်",
+                daysLabel: "ရက်",
+                copyBtn: "ကူးယူရန်",
+                gaResultTitle: "လက်ရှိ ကိုယ်ဝန်သက်တမ်း (GA)",
+                edcResultTitle: "မီးဖွားမည့် ခန့်မှန်းရက် (EDC)",
+                lmpResultTitle: "နောက်ဆုံးရာသီလာသည့် ပထမရက် (LMP)",
+                alertTitle: "ကျေးဇူးပြု၍ ပြန်လည်ရွေးချယ်ပါ",
+                alertBtn: "အိုကေ / ပြန်ရွေးမည်",
+                openCalendarBtn: "ပြက္ခဒိန်မှ ရွေးရန်",
+                calendarTitleLmp: "ပြက္ခဒိန်မှ LMP ရွေးပါ",
+                calendarTitleEdc: "ပြက္ခဒိန်မှ EDC ရွေးပါ",
+                calendarTodayBtn: "ယနေ့",
+                calendarCloseBtn: "ပိတ်ရန်",
+                shortDaysOfWeek: ["တနင်္ဂ", "တနင်္လ", "အင်္ဂ", "ဗုဒ္ဓ", "ကြာသ", "သောက", "စနေ"],
+                invalidDateMsg: "ပြက္ခဒိန်ရက်စွဲ မှားယွင်းနေပါသည်။ ကျေးဇူးပြု၍ ပြန်ရွေးပါ။",
+                toastCopied: "တွက်ချက်မှုရလဒ်ကို ကူးယူပြီးပါပြီ",
+                toastCopyFail: "အလိုအလျောက် ကူးယူ၍မရပါ",
+                toastReset: "အားလုံးကို ပြန်လည်သတ်မှတ်ပြီးပါပြီ",
+                footerLine1: "ကိုယ်ဝန်သက်တမ်းနှင့် မီးဖွားမည့်ရက် တွက်ချက်စက်",
+                footerLine2: "ဆေးခန်းသုံး အကြမ်းဖျင်း တွက်ချက်ရန်",
+                bmiFooterLine1: "ကိုယ်ဝန်မဆောင်မီနှင့် မီးဖွားပြီး BMI တွက်ချက်စက်",
+                bmiFooterLine2: "ကိုယ်အလေးချိန်နှင့် BMI ကို အကြမ်းဖျင်း စစ်ဆေးရန်",
+                useBuddhistYear: false,
+                months: [
+                    "ဇန်နဝါရီ", "ဖေဖော်ဝါရီ", "မတ်", "ဧပြီ",
+                    "မေ", "ဇွန်", "ဇူလိုင်", "ဩဂုတ်",
+                    "စက်တင်ဘာ", "အောက်တိုဘာ", "နိုဝင်ဘာ", "ဒီဇင်ဘာ"
+                ],
+                daysOfWeek: [
+                    "တနင်္ဂနွေနေ့", "တနင်္လာနေ့", "အင်္ဂါနေ့", "ဗုဒ္ဓဟူးနေ့",
+                    "ကြာသပတေးနေ့", "သောကြာနေ့", "စနေနေ့"
+                ],
+                formatHeaderDate: (dow, d, m, y) => `${dow}၊ ${d} ${m} ${y}`,
+                formatFullDate: (d, m, y) => `${d} ${m} ${y}`,
+                formatGa: (w, d) => `${w} ပတ် ${d} ရက်`,
+                formatGaSub: (total, rem) => `စုစုပေါင်း ${total} ရက် (မီးဖွားရန် ${rem} ရက် လိုသေးသည်)`,
+                gaNotReachedNeg: (w, d) => `ကိုယ်ဝန်သက်တမ်း မရောက်သေးပါ (-${w} ပတ် ${d} ရက်)။ ပြန်လည်ရွေးချယ်ပါ။`,
+                gaNotReachedZero: () => `ကိုယ်ဝန်သက်တမ်း 0 ပတ် 0 ရက် ဖြစ်နေပါသည်။ ပြန်လည်ရွေးချယ်ပါ။`,
+                gaOverdue: (w, d) => `ကိုယ်ဝန်သက်တမ်း ကျော်လွန်နေပါသည် (${w} ပတ် ${d} ရက်)။ ပြန်လည်ရွေးချယ်ပါ။`,
+                trimester1: "ပထမ ၃ လပတ် (1st Trimester)",
+                note1: "0 - 13+6 ပတ်: ပထမဆုံး ကိုယ်ဝန်အပ်နှံခြင်း၊ အခြေခံသွေးစစ်ခြင်းနှင့် ဖောလစ်အက်ဆစ် သောက်သုံးပါ။",
+                trimester2: "ဒုတိယ ၃ လပတ် (2nd Trimester)",
+                note2: "14+0 - 27+6 ပတ်: ကလေးကြီးထွားမှု စစ်ဆေးခြင်း၊ အာထရာဆောင်းရိုက်ခြင်းနှင့် ကိုယ်ဝန်ဆောင်ဆီးချို စစ်ဆေးပါ။",
+                trimester3: "တတိယ ၃ လပတ် (3rd Trimester)",
+                note3: "28+0 - 40+0 ပတ်: ကလေးလှုပ်ရှားမှု ရေတွက်ခြင်း၊ ကိုယ်ဝန်ဆိပ်တက်ခြင်း စောင့်ကြည့်ခြင်းနှင့် မီးဖွားရန် ပြင်ဆင်ပါ။",
+                summaryHeader: (dateStr) => `ကိုယ်ဝန်သက်တမ်း တွက်ချက်မှုရလဒ် (${dateStr})`,
+                summaryGa: (ga) => `- ကိုယ်ဝန်သက်တမ်း (GA): ${ga}`,
+                summaryEdc: (edc, dow) => `- မီးဖွားမည့်ခန့်မှန်းရက် (EDC): ${edc} (${dow})`,
+                summaryLmp: (lmp, dow) => `- နောက်ဆုံးရာသီလာရက် (LMP): ${lmp} (${dow})`,
+                summaryTri: (tri) => `- ကိုယ်ဝန်ကာလ: ${tri}`
+            },
+            km: {
+                htmlLang: "km",
+                appTitle: "កម្មវិធីគណនាអាយុគភ៌ និងថ្ងៃសម្រាលកូន",
+                bmiAppTitle: "កម្មវិធីគណនា BMI មុន និងក្រោយពពោះ",
+                welcomeHeading: "ប្រព័ន្ធគណនាសម្ភព",
+                welcomeSubtitle: "ជ្រើសរើសមុខងារដែលអ្នកចង់ប្រើ",
+                hubTitleGa: "គណនាអាយុគភ៌",
+                hubSubGa: "LMP / EDC / GA",
+                hubTitleBmi: "គណនា BMI មុន និងក្រោយពពោះ",
+                hubSubBmi: "Pre-pregnancy & Postpartum BMI",
+                homeBtn: "ទំព័រដើម",
+                bmiHeading: "គណនា BMI មុន និងក្រោយពពោះ",
+                bmiHeightLabel: "កម្ពស់ (សង់ទីម៉ែត្រ)",
+                bmiPreWeightLabel: "ទម្ងន់ / មុនពពោះ (គីឡូក្រាម)",
+                bmiPostWeightLabel: "ទម្ងន់ក្រោយសម្រាល (គីឡូក្រាម)",
+                bmiPreTitle: "BMI បច្ចុប្បន្ន / មុនពពោះ",
+                bmiPostTitle: "BMI ក្រោយសម្រាល",
+                bmiUnderweight: "ទម្ងន់ក្រោមកម្រិត (< 18.5)",
+                bmiNormal: "ធម្មតា (18.5 - 24.9)",
+                bmiOverweight: "លើសទម្ងន់ (25.0 - 29.9)",
+                bmiObese: "ធាត់ជ្រុល (≥ 30.0)",
+                bmiInvalidInput: "សូមបញ្ចូលកម្ពស់ និងទម្ងន់ឱ្យបានត្រឹមត្រូវ។",
+                bmiWeightDiff: (kg) => `ការប្រែប្រួលទម្ងន់៖ ${kg >= 0 ? "+" : ""}${kg.toFixed(1)} គីឡូក្រាម`,
+                bmiValDiff: (diff) => `ការប្រែប្រួល BMI៖ ${diff >= 0 ? "+" : ""}${diff.toFixed(2)}`,
+                bmiAlertUnder: "ការជូនដំណឹង៖ BMI ទាបជាងកម្រិតធម្មតា (< 18.5)",
+                bmiAlertOver: "ការជូនដំណឹង៖ BMI លើសកម្រិតធម្មតា (≥ 25.0)",
+                todayLabel: "កាលបរិច្ឆេទបច្ចុប្បន្ន:",
+                resetBtn: "សម្អាតទាំងអស់",
+                selectModeHeading: "ជ្រើសរើសវិធីគណនា",
+                modeSub1: "ថ្ងៃមករដូវដំបូងចុងក្រោយ",
+                modeSub2: "ថ្ងៃកំណត់សម្រាលកូន",
+                modeSub3: "អាយុគភ៌បច្ចុប្បន្ន",
+                modeSub4: "គណនាអាយុគភ៌តាមកង់",
+                changeMode: "ប្តូររបៀប",
+                modePill1: "របៀប LMP",
+                modePill2: "របៀប EDC",
+                modePill3: "របៀប GA",
+                c1Heading: "បញ្ចូលថ្ងៃ LMP",
+                c2Heading: "បញ្ចូលថ្ងៃ EDC",
+                c3Heading: "បញ្ចូលអាយុគភ៌ GA",
+                dayLabel: "ថ្ងៃ",
+                monthLabel: "ខែ",
+                yearLabel: "ឆ្នាំ",
+                weeksLabel: "សប្តាហ៍",
+                daysLabel: "ថ្ងៃ",
+                copyBtn: "ចម្លង",
+                gaResultTitle: "អាយុគភ៌បច្ចុប្បន្ន (GA)",
+                edcResultTitle: "ថ្ងៃកំណត់សម្រាលកូន (EDC)",
+                lmpResultTitle: "ថ្ងៃមករដូវដំបូងចុងក្រោយ (LMP)",
+                alertTitle: "សូមបញ្ចូលទិន្នន័យម្តងទៀត",
+                alertBtn: "យល់ព្រម / បញ្ចូលម្តងទៀត",
+                openCalendarBtn: "ជ្រើសពីប្រតិទិន",
+                calendarTitleLmp: "ជ្រើសថ្ងៃ LMP ពីប្រតិទិន",
+                calendarTitleEdc: "ជ្រើសថ្ងៃ EDC ពីប្រតិទិន",
+                calendarTodayBtn: "ថ្ងៃនេះ",
+                calendarCloseBtn: "បិទ",
+                shortDaysOfWeek: ["អា", "ច", "អង្គ", "ពុ", "ព្រហ", "សុ", "សៅ"],
+                invalidDateMsg: "កាលបរិច្ឆេទមិនត្រឹមត្រូវទេ សូមជ្រើសរើសម្តងទៀត។",
+                toastCopied: "បានចម្លងលទ្ធផលរួចរាល់",
+                toastCopyFail: "មិនអាចចម្លងដោយស្វ័យប្រវត្តិបានទេ",
+                toastReset: "បានសម្អាតទិន្នន័យទាំងអស់រួចរាល់",
+                footerLine1: "កម្មវិធីគណនាអាយុគភ៌ និងថ្ងៃសម្រាល",
+                footerLine2: "សម្រាប់ការវាយតម្លៃបឋម",
+                bmiFooterLine1: "កម្មវិធីគណនា BMI មុន និងក្រោយពពោះ",
+                bmiFooterLine2: "សម្រាប់តាមដានទម្ងន់ និងវាយតម្លៃ BMI បឋម",
+                useBuddhistYear: false,
+                months: [
+                    "មករា", "កុម្ភៈ", "មីនា", "មេសា",
+                    "ឧសភា", "មិថុនា", "កក្កដា", "សីហា",
+                    "កញ្ញា", "តុលា", "វិច្ឆិកា", "ធ្នូ"
+                ],
+                daysOfWeek: [
+                    "ថ្ងៃអាទិត្យ", "ថ្ងៃចន្ទ", "ថ្ងៃអង្គារ", "ថ្ងៃពុធ",
+                    "ថ្ងៃព្រហស្បតិ៍", "ថ្ងៃសុក្រ", "ថ្ងៃសៅរ៍"
+                ],
+                formatHeaderDate: (dow, d, m, y) => `${dow} ទី${d} ខែ${m} ឆ្នាំ${y}`,
+                formatFullDate: (d, m, y) => `ទី${d} ខែ${m} ឆ្នាំ${y}`,
+                formatGa: (w, d) => `${w} សប្តាហ៍ ${d} ថ្ងៃ`,
+                formatGaSub: (total, rem) => `សរុប ${total} ថ្ងៃ (នៅសល់ ${rem} ថ្ងៃទៀតដល់ថ្ងៃសម្រាល)`,
+                gaNotReachedNeg: (w, d) => `អាយុគភ៌មិនទាន់ដល់ទេ (-${w} សប្តាហ៍ ${d} ថ្ងៃ) សូមជ្រើសរើសម្តងទៀត។`,
+                gaNotReachedZero: () => `អាយុគភ៌ 0 សប្តាហ៍ 0 ថ្ងៃ សូមជ្រើសរើសម្តងទៀត។`,
+                gaOverdue: (w, d) => `អាយុគភ៌លើសកំណត់ (${w} សប្តាហ៍ ${d} ថ្ងៃ) សូមជ្រើសរើសម្តងទៀត។`,
+                trimester1: "ត្រីមាសទី ១ (1st Trimester)",
+                note1: "០ - ១៣+៦ សប្តាហ៍៖ ណែនាំពិនិត្យផ្ទៃពោះលើកដំបូង ពិនិត្យឈាមមូលដ្ឋាន និងលេបថ្នាំហ្វូលិក។",
+                trimester2: "ត្រីមាសទី ២ (2nd Trimester)",
+                note2: "១៤+០ - ២៧+៦ សប្តាហ៍៖ តាមដានការលូតលាស់ទារក ពិនិត្យអេកូ និងពិនិត្យជំងឺទឹកនោមផ្អែមពេលមានផ្ទៃពោះ។",
+                trimester3: "ត្រីមាសទី ៣ (3rd Trimester)",
+                note3: "២៨+០ - ៤០+០ សប្តាហ៍៖ រាប់ចលនាទារក តាមដានជំងឺបម្រុងក្រឡាភ្លើង និងត្រៀមខ្លួនសម្រាប់ការសម្រាល។",
+                summaryHeader: (dateStr) => `លទ្ធផលគណនាអាយុគភ៌ (${dateStr})`,
+                summaryGa: (ga) => `- អាយុគភ៌ (GA): ${ga}`,
+                summaryEdc: (edc, dow) => `- ថ្ងៃកំណត់សម្រាល (EDC): ${edc} (${dow})`,
+                summaryLmp: (lmp, dow) => `- ថ្ងៃមករដូវដំបូងចុងក្រោយ (LMP): ${lmp} (${dow})`,
+                summaryTri: (tri) => `- ដំណាក់កាលមានផ្ទៃពោះ: ${tri}`
+            },
+            lo: {
+                htmlLang: "lo",
+                appTitle: "ຄຳນວນອາຍຸຄັນ ແລະ ມື້ກຳນົດເກີດລູກ",
+                bmiAppTitle: "ຄຳນວນ BMI ກ່ອນ ແລະ ຫຼັງຕັ້ງຄັນ",
+                welcomeHeading: "ລະບົບຊ່ວຍຄຳນວນດ້ານສູຕິສາດ",
+                welcomeSubtitle: "ເລືອກໜ້າທີ່ຕ້ອງການນຳໃຊ້",
+                hubTitleGa: "ຄຳນວນອາຍຸຄັນ",
+                hubSubGa: "LMP / EDC / GA",
+                hubTitleBmi: "ຄຳນວນ BMI ກ່ອນ ແລະ ຫຼັງຕັ້ງຄັນ",
+                hubSubBmi: "Pre-pregnancy & Postpartum BMI",
+                homeBtn: "ໜ້າທຳອິດ",
+                bmiHeading: "ຄຳນວນ BMI ກ່ອນ ແລະ ຫຼັງຕັ້ງຄັນ",
+                bmiHeightLabel: "ລວງສູງ (ຊມ.)",
+                bmiPreWeightLabel: "ນ້ຳໜັກ / ກ່ອນຕັ້ງຄັນ (ກກ.)",
+                bmiPostWeightLabel: "ນ້ຳໜັກຫຼັງເກີດລູກ (ກກ.)",
+                bmiPreTitle: "BMI ປັດຈຸບັນ / ກ່ອນຕັ້ງຄັນ",
+                bmiPostTitle: "BMI ຫຼັງເກີດລູກ",
+                bmiUnderweight: "ນ້ຳໜັກຕ່ຳກວ່າເກນ (< 18.5)",
+                bmiNormal: "ປົກກະຕິ (18.5 - 24.9)",
+                bmiOverweight: "ນ້ຳໜັກເກີນ (25.0 - 29.9)",
+                bmiObese: "ພະຍາດອ້ວນ (≥ 30.0)",
+                bmiInvalidInput: "ກະລຸນາປ້ອນລວງສູງ ແລະ ນ້ຳໜັກໃຫ້ຖືກຕ້ອງ.",
+                bmiWeightDiff: (kg) => `ຄວາມແຕກຕ່າງນ້ຳໜັກ: ${kg >= 0 ? "+" : ""}${kg.toFixed(1)} ກກ.`,
+                bmiValDiff: (diff) => `ຄວາມແຕກຕ່າງຄ່າ BMI: ${diff >= 0 ? "+" : ""}${diff.toFixed(2)}`,
+                bmiAlertUnder: "ແຈ້ງເຕືອນ: ຄ່າ BMI ຕ່ຳກວ່າເກນ (< 18.5)",
+                bmiAlertOver: "ແຈ້ງເຕືອນ: ຄ່າ BMI ເກີນເກນ (≥ 25.0)",
+                todayLabel: "ວັນທີປັດຈຸບັນ:",
+                resetBtn: "ລ້າງຄ່າທັງໝົດ",
+                selectModeHeading: "ເລືອກວິທີຄຳນວນ",
+                modeSub1: "ມື້ທຳອິດຂອງປະຈຳເດືອນ",
+                modeSub2: "ມື້ກຳນົດເກີດລູກ",
+                modeSub3: "ອາຍຸຄັນປັດຈຸບັນ",
+                modeSub4: "ຄຳນວນອາຍຸຄັນຈາກວົງລໍ້",
+                changeMode: "ປ່ຽນໂໝດ",
+                modePill1: "ໂໝດ LMP",
+                modePill2: "ໂໝດ EDC",
+                modePill3: "ໂໝດ GA",
+                c1Heading: "ເລືອກວັນທີ LMP",
+                c2Heading: "ເລືອກວັນທີ EDC",
+                c3Heading: "ເລືອກອາຍຸຄັນ GA",
+                dayLabel: "ວັນທີ",
+                monthLabel: "ເດືອນ",
+                yearLabel: "ປີ ຄ.ສ.",
+                weeksLabel: "ອາທິດ",
+                daysLabel: "ມື້",
+                copyBtn: "ສຳເນົາ",
+                gaResultTitle: "ອາຍຸຄັນປັດຈຸບັນ (GA)",
+                edcResultTitle: "ມື້ກຳນົດເກີດລູກ (EDC)",
+                lmpResultTitle: "ມື້ທຳອິດຂອງປະຈຳເດືອນຄັ້ງສຸດທ້າຍ (LMP)",
+                alertTitle: "ກະລຸນາລະບຸຂໍ້ມູນໃໝ່",
+                alertBtn: "ຕົກລົງ / ລະບຸໃໝ່",
+                openCalendarBtn: "ເລືອກຈາກປະຕິທິນ",
+                calendarTitleLmp: "ເລືອກວັນທີ LMP ຈາກປະຕິທິນ",
+                calendarTitleEdc: "ເລືອກວັນທີ EDC ຈາກປະຕິທິນ",
+                calendarTodayBtn: "ມື້ນີ້",
+                calendarCloseBtn: "ປິດ",
+                shortDaysOfWeek: ["ອາ", "ຈ", "ອ", "ພ", "ພຫ", "ສ", "ເສ"],
+                invalidDateMsg: "ວັນທີໃນປະຕິທິນບໍ່ຖືກຕ້ອງ ກະລຸນາເລືອກໃໝ່.",
+                toastCopied: "ສຳເນົາຜົນການຄຳນວນຮຽບຮ້ອຍແລ້ວ",
+                toastCopyFail: "ບໍ່ສາມາດສຳເນົາອັດຕະໂນມັດໄດ້",
+                toastReset: "ລ້າງຄ່າທັງໝົດຮຽບຮ້ອຍແລ້ວ",
+                footerLine1: "ລະບົບຊ່ວຍຄຳນວນອາຍຸຄັນ ແລະ ມື້ກຳນົດເກີດ",
+                footerLine2: "ສຳລັບການປະເມີນທາງການແພດເບື້ອງຕົ້ນ",
+                bmiFooterLine1: "ຄຳນວນ BMI ກ່ອນ ແລະ ຫຼັງຕັ້ງຄັນ",
+                bmiFooterLine2: "ສຳລັບຕິດຕາມນ້ຳໜັກ ແລະ ປະເມີນ BMI ເບື້ອງຕົ້ນ",
+                useBuddhistYear: false,
+                months: [
+                    "ມັງກອນ", "ກຸມພາ", "ມີນາ", "ເມສາ",
+                    "ພຶດສະພາ", "ມິຖຸນາ", "ກໍລະກົດ", "ສິງຫາ",
+                    "ກັນຍາ", "ຕຸລາ", "ພະຈິກ", "ທັນວາ"
+                ],
+                daysOfWeek: [
+                    "ວັນອາທິດ", "ວັນຈັນ", "ວັນອັງຄານ", "ວັນພຸດ",
+                    "ວັນພະຫັດ", "ວັນສຸກ", "ວັນເສົາ"
+                ],
+                formatHeaderDate: (dow, d, m, y) => `${dow} ທີ ${d} ${m} ${y}`,
+                formatFullDate: (d, m, y) => `${d} ${m} ${y}`,
+                formatGa: (w, d) => `${w} ອາທິດ ${d} ມື້`,
+                formatGaSub: (total, rem) => `ລວມ ${total} ມື້ (ເຫຼືອອີກ ${rem} ມື້ຮອດມື້ກຳນົດເກີດ)`,
+                gaNotReachedNeg: (w, d) => `GA ຍັງບໍ່ຮອດ (ຄຳນວນໄດ້ -${w} ອາທິດ ${d} ມື້) ກະລຸນາລະບຸໃໝ່`,
+                gaNotReachedZero: () => `GA ຍັງບໍ່ຮອດ (0 ອາທິດ 0 ມື້) ກະລຸນາລະບຸໃໝ່`,
+                gaOverdue: (w, d) => `GA ເກີນກຳນົດ (ຄຳນວນໄດ້ ${w} ອາທິດ ${d} ມື້) ກະລຸນາລະບຸໃໝ່`,
+                trimester1: "ໄຕມາດທີ 1 (1st Trimester)",
+                note1: "ຊ່ວງ 0 - 13+6 ອາທິດ: ແນະນຳຝາກທ້ອງຄັ້ງທຳອິດ ກວດຄັດກອງພື້ນຖານ ແລະ ກິນຢາໂຟລິກ.",
+                trimester2: "ໄຕມາດທີ 2 (2nd Trimester)",
+                note2: "ຊ່ວງ 14+0 - 27+6 ອາທິດ: ຕິດຕາມການຈະເລີນເຕີບໂຕ ອັນຕຣາຊາວ ແລະ ກວດເບົາຫວານໄລຍະຖືພາ.",
+                trimester3: "ໄຕມາດທີ 3 (3rd Trimester)",
+                note3: "ຊ່ວງ 28+0 - 40+0 ອາທິດ: ນັບລູກດິ້ນ ເຝົ້າລະວັງພາວະຄວາມດັນເລືອດສູງ ແລະ ກຽມຄວາມພ້ອມເກີດລູກ.",
+                summaryHeader: (dateStr) => `ຜົນຄຳນວນອາຍຸຄັນ (ວັນທີ ${dateStr})`,
+                summaryGa: (ga) => `- ອາຍຸຄັນ (GA): ${ga}`,
+                summaryEdc: (edc, dow) => `- ມື້ກຳນົດເກີດລູກ (EDC): ${edc} (${dow})`,
+                summaryLmp: (lmp, dow) => `- ມື້ທຳອິດປະຈຳເດືອນ (LMP): ${lmp} (${dow})`,
+                summaryTri: (tri) => `- ໄລຍະການຖືພາ: ${tri}`
+            }
+        };
+
+        const CE_YEARS = [2024, 2025, 2026, 2027, 2028];
+        const GESTATION_DAYS = 280; // 40 weeks * 7 days
+        const MAX_GA_DAYS = 42 * 7 + 6; // 42 weeks + 6 days (300 days)
+        const MS_PER_DAY = 86400000;
+
+        let currentLang = "th";
+        let lastCalculatedSummaryText = "";
+        let lastActiveCaseNum = null;
+        let selectedModeNum = null;
+        let currentModule = "welcome"; // "welcome" | "ga" | "bmi"
+        let toastTimer = null;
+        let calendarTargetCase = null;
+        let calendarViewYear = null;
+        let calendarViewMonth = null;
+        let calendarSelectedDate = null;
+
+        function t() {
+            return I18N[currentLang] || I18N.th;
+        }
+
+        // =====================================================================
+        // 0. SOUND EFFECTS (TONE.JS SYNTHESIZED AUDIO)
+        // =====================================================================
+        async function ensureAudioReady() {
+            if (typeof Tone === "undefined") return false;
+            try {
+                if (Tone.context.state !== "running") {
+                    await Tone.start();
+                }
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        async function playSelectChimeSound() {
+            if (!(await ensureAudioReady())) return;
+            try {
+                const synth = new Tone.Synth({
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.005, decay: 0.08, sustain: 0, release: 0.08 }
+                }).toDestination();
+                const now = Tone.now();
+                synth.triggerAttackRelease("C5", "16n", now);
+                synth.triggerAttackRelease("E5", "16n", now + 0.055);
+                setTimeout(() => synth.dispose(), 400);
+            } catch (err) {}
+        }
+
+        async function playLanguageSwitchSound() {
+            if (!(await ensureAudioReady())) return;
+            try {
+                const synth = new Tone.Synth({
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.005, decay: 0.07, sustain: 0, release: 0.07 }
+                }).toDestination();
+                const now = Tone.now();
+                synth.triggerAttackRelease("G4", "32n", now);
+                synth.triggerAttackRelease("C5", "32n", now + 0.045);
+                setTimeout(() => synth.dispose(), 350);
+            } catch (err) {}
+        }
+
+        async function playPingPongSuccessSound() {
+            if (!(await ensureAudioReady())) return;
+            try {
+                const synth = new Tone.Synth({
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.005, decay: 0.12, sustain: 0.02, release: 0.12 }
+                }).toDestination();
+                const now = Tone.now();
+                synth.triggerAttackRelease("E5", "16n", now);
+                synth.triggerAttackRelease("B5", "16n", now + 0.08);
+                setTimeout(() => synth.dispose(), 500);
+            } catch (err) {}
+        }
+
+        async function playResetSound() {
+            if (!(await ensureAudioReady())) return;
+            try {
+                const synth = new Tone.Synth({
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.005, decay: 0.09, sustain: 0, release: 0.09 }
+                }).toDestination();
+                const now = Tone.now();
+                synth.triggerAttackRelease("A4", "16n", now);
+                synth.triggerAttackRelease("F4", "16n", now + 0.06);
+                setTimeout(() => synth.dispose(), 400);
+            } catch (err) {}
+        }
+
+        async function playErrorBuzzerSound() {
+            if (!(await ensureAudioReady())) return;
+            try {
+                const synth = new Tone.Synth({
+                    oscillator: { type: "sawtooth" },
+                    envelope: { attack: 0.005, decay: 0.14, sustain: 0, release: 0.1 }
+                }).toDestination();
+                const now = Tone.now();
+                synth.triggerAttackRelease("A2", "8n", now);
+                synth.triggerAttackRelease("G#2", "8n", now + 0.11);
+                setTimeout(() => synth.dispose(), 550);
+            } catch (err) {}
+        }
+
+        async function playBmiAlertSound() {
+            if (!(await ensureAudioReady())) return;
+            try {
+                const synth = new Tone.Synth({
+                    volume: -8,
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.02, decay: 0.14, sustain: 0, release: 0.16 }
+                }).toDestination();
+                const now = Tone.now();
+                synth.triggerAttackRelease("E4", "8n", now);
+                synth.triggerAttackRelease("C4", "8n", now + 0.13);
+                setTimeout(() => synth.dispose(), 550);
+            } catch (err) {}
+        }
+
+        // =====================================================================
+        // 2. DATE & GA HELPER FUNCTIONS (UTC SAFE)
+        // =====================================================================
+        function getTodayUtcDate() {
+            const now = new Date();
+            return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+        }
+
+        function getReferenceDate() {
+            return getTodayUtcDate();
+        }
+
+        function createUtcDateFromCe(dayStr, monthStr, yearStr) {
+            const d = Number(dayStr);
+            const m = Number(monthStr);
+            const y = Number(yearStr);
+            if (!Number.isInteger(d) || !Number.isInteger(m) || !Number.isInteger(y)) return null;
+            if (m < 0 || m > 11 || d < 1 || d > 31) return null;
+            const dt = new Date(Date.UTC(y, m, d));
+            if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m || dt.getUTCDate() !== d) {
+                return null;
+            }
+            return dt;
+        }
+
+        function addDaysUtc(dateObj, days) {
+            return new Date(dateObj.getTime() + days * MS_PER_DAY);
+        }
+
+        function diffDaysUtc(laterDate, earlierDate) {
+            return Math.round((laterDate.getTime() - earlierDate.getTime()) / MS_PER_DAY);
+        }
+
+        function daysToWeeksAndDays(totalDays) {
+            const absDays = Math.abs(totalDays);
+            return {
+                weeks: Math.floor(absDays / 7),
+                days: absDays % 7
+            };
+        }
+
+        function formatLocalizedDate(dateObj) {
+            const lang = t();
+            const d = dateObj.getUTCDate();
+            const m = lang.months[dateObj.getUTCMonth()];
+            const ceYear = dateObj.getUTCFullYear();
+            const displayYear = lang.useBuddhistYear ? ceYear + 543 : ceYear;
+            return lang.formatFullDate(d, m, displayYear);
+        }
+
+        function formatLocalizedDayOfWeek(dateObj) {
+            const lang = t();
+            return lang.daysOfWeek[dateObj.getUTCDay()];
+        }
+
+        function updateHeaderDateDisplay() {
+            const lang = t();
+            const refDate = getReferenceDate();
+            const dow = formatLocalizedDayOfWeek(refDate);
+            const d = refDate.getUTCDate();
+            const m = lang.months[refDate.getUTCMonth()];
+            const ceYear = refDate.getUTCFullYear();
+            const displayYear = lang.useBuddhistYear ? ceYear + 543 : ceYear;
+            const el = document.getElementById("header-ref-date");
+            if (el) el.textContent = lang.formatHeaderDate(dow, d, m, displayYear);
+        }
+
+        function getTrimesterInfo(gaTotalDays) {
+            const lang = t();
+            if (gaTotalDays < 14 * 7) {
+                return {
+                    label: lang.trimester1,
+                    note: lang.note1,
+                    badgeClass: "bg-sky-100 text-sky-900 border-sky-200"
+                };
+            }
+            if (gaTotalDays < 28 * 7) {
+                return {
+                    label: lang.trimester2,
+                    note: lang.note2,
+                    badgeClass: "bg-emerald-100 text-emerald-900 border-emerald-200"
+                };
+            }
+            return {
+                label: lang.trimester3,
+                note: lang.note3,
+                badgeClass: "bg-amber-100 text-amber-900 border-amber-200"
+            };
+        }
+
+        function formatOutOfRangeGaMessage(gaTotalDays) {
+            const lang = t();
+            if (gaTotalDays < 0) {
+                const { weeks, days } = daysToWeeksAndDays(gaTotalDays);
+                return lang.gaNotReachedNeg(weeks, days);
+            }
+            if (gaTotalDays === 0) {
+                return lang.gaNotReachedZero();
+            }
+            const { weeks, days } = daysToWeeksAndDays(gaTotalDays);
+            return lang.gaOverdue(weeks, days);
+        }
+
+        // =====================================================================
+        // 3. SELECT DROPDOWN POPULATION & NAVIGATION
+        // =====================================================================
+        function populateSelectOptions() {
+            const today = getTodayUtcDate();
+            const lang = t();
+            const defaultYear = CE_YEARS.includes(today.getUTCFullYear()) ? today.getUTCFullYear() : CE_YEARS[2];
+
+            ["c1", "c2"].forEach(prefix => {
+                const daySel = document.getElementById(`${prefix}-day`);
+                const monthSel = document.getElementById(`${prefix}-month`);
+                const yearSel = document.getElementById(`${prefix}-year`);
+
+                if (daySel) {
+                    daySel.innerHTML = "";
+                    for (let d = 1; d <= 31; d++) {
+                        const opt = document.createElement("option");
+                        opt.value = String(d);
+                        opt.textContent = String(d);
+                        if (d === today.getUTCDate()) opt.selected = true;
+                        daySel.appendChild(opt);
+                    }
+                }
+
+                if (monthSel) {
+                    monthSel.innerHTML = "";
+                    lang.months.forEach((mName, idx) => {
+                        const opt = document.createElement("option");
+                        opt.value = String(idx);
+                        opt.textContent = mName;
+                        if (idx === today.getUTCMonth()) opt.selected = true;
+                        monthSel.appendChild(opt);
+                    });
+                }
+
+                if (yearSel) {
+                    yearSel.innerHTML = "";
+                    CE_YEARS.forEach(ceYr => {
+                        const opt = document.createElement("option");
+                        opt.value = String(ceYr);
+                        opt.textContent = String(lang.useBuddhistYear ? ceYr + 543 : ceYr);
+                        if (ceYr === defaultYear) opt.selected = true;
+                        yearSel.appendChild(opt);
+                    });
+                }
+            });
+
+            const weeksSel = document.getElementById("c3-weeks");
+            const daysSel = document.getElementById("c3-days");
+
+            if (weeksSel) {
+                weeksSel.innerHTML = "";
+                for (let w = 0; w <= 42; w++) {
+                    const opt = document.createElement("option");
+                    opt.value = String(w);
+                    opt.textContent = String(w);
+                    if (w === 0) opt.selected = true;
+                    weeksSel.appendChild(opt);
+                }
+            }
+
+            if (daysSel) {
+                daysSel.innerHTML = "";
+                for (let d = 0; d <= 6; d++) {
+                    const opt = document.createElement("option");
+                    opt.value = String(d);
+                    opt.textContent = String(d);
+                    if (d === 0) opt.selected = true;
+                    daysSel.appendChild(opt);
+                }
+            }
+
+            populateBmiSelectOptions();
+        }
+
+        function populateBmiSelectOptions() {
+            const heightSel = document.getElementById("bmi-height");
+            const preWeightSel = document.getElementById("bmi-pre-weight");
+            const postWeightSel = document.getElementById("bmi-post-weight");
+
+            if (heightSel) {
+                heightSel.innerHTML = "";
+                const placeholder = document.createElement("option");
+                placeholder.value = "";
+                placeholder.textContent = "-";
+                heightSel.appendChild(placeholder);
+                for (let h = 130; h <= 200; h++) {
+                    const opt = document.createElement("option");
+                    opt.value = String(h);
+                    opt.textContent = String(h);
+                    if (h === 160) opt.selected = true;
+                    heightSel.appendChild(opt);
+                }
+            }
+
+            [preWeightSel, postWeightSel].forEach((sel, idx) => {
+                if (!sel) return;
+                sel.innerHTML = "";
+                const placeholder = document.createElement("option");
+                placeholder.value = "";
+                placeholder.textContent = "-";
+                sel.appendChild(placeholder);
+                for (let wTenths = 350; wTenths <= 1500; wTenths += 1) {
+                    const valStr = (wTenths / 10).toFixed(1);
+                    const opt = document.createElement("option");
+                    opt.value = valStr;
+                    opt.textContent = valStr;
+                    if (idx === 0 && wTenths === 550) {
+                        opt.selected = true;
+                    }
+                    sel.appendChild(opt);
+                }
+            });
+
+            populateGaGainSelectOptions();
+        }
+
+        function populateGaGainSelectOptions() {
+            const weeksSel = document.getElementById("ga-gain-weeks");
+            const daysSel = document.getElementById("ga-gain-days");
+            const curWeightSel = document.getElementById("ga-gain-current-weight");
+
+            if (weeksSel) {
+                weeksSel.innerHTML = "";
+                const placeholderW = document.createElement("option");
+                placeholderW.value = "";
+                placeholderW.textContent = "-";
+                placeholderW.selected = true;
+                weeksSel.appendChild(placeholderW);
+                for (let w = 0; w <= 42; w++) {
+                    const opt = document.createElement("option");
+                    opt.value = String(w);
+                    opt.textContent = String(w);
+                    weeksSel.appendChild(opt);
+                }
+            }
+
+            if (daysSel) {
+                daysSel.innerHTML = "";
+                const placeholderD = document.createElement("option");
+                placeholderD.value = "";
+                placeholderD.textContent = "-";
+                placeholderD.selected = true;
+                daysSel.appendChild(placeholderD);
+                for (let d = 0; d <= 6; d++) {
+                    const opt = document.createElement("option");
+                    opt.value = String(d);
+                    opt.textContent = String(d);
+                    daysSel.appendChild(opt);
+                }
+            }
+
+            if (curWeightSel) {
+                curWeightSel.innerHTML = "";
+                const placeholder = document.createElement("option");
+                placeholder.value = "";
+                placeholder.textContent = "-";
+                curWeightSel.appendChild(placeholder);
+                for (let wTenths = 350; wTenths <= 1600; wTenths += 1) {
+                    const valStr = (wTenths / 10).toFixed(1);
+                    const opt = document.createElement("option");
+                    opt.value = valStr;
+                    opt.textContent = valStr;
+                    curWeightSel.appendChild(opt);
+                }
+            }
+        }
+
+        function scrollCurrentWeightTo60(selectEl) {
+            if (!selectEl || selectEl.value !== "") return;
+            const postWeightVal = document.getElementById("bmi-post-weight")?.value || "";
+            const targetVal = postWeightVal !== "" ? postWeightVal : "60.0";
+            const targetOpt = Array.from(selectEl.options).find(o => o.value === targetVal);
+            if (targetOpt) {
+                selectEl.value = targetVal;
+                onGaGainCurrentWeightChange();
+            }
+        }
+
+        function onGaGainCurrentWeightChange() {
+            const curVal = document.getElementById("ga-gain-current-weight")?.value || "";
+            const postSel = document.getElementById("bmi-post-weight");
+            if (postSel && postSel.value !== curVal) {
+                postSel.value = curVal;
+                calculateBmi(null, true);
+            }
+            calculateWeeklyWeightGain(false);
+        }
+
+        function switchBmiSubTab(tabName) {
+            playSelectChimeSound();
+            const isCalc = tabName === "calc";
+            const calcTabBtn = document.getElementById("bmi-tab-calc");
+            const gaTabBtn = document.getElementById("bmi-tab-ga-gain");
+            const calcView = document.getElementById("bmi-subview-calc");
+            const gaView = document.getElementById("bmi-subview-ga-gain");
+
+            if (calcTabBtn && gaTabBtn) {
+                calcTabBtn.className = isCalc
+                    ? "py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-white text-blue-900 shadow-xs cursor-pointer transition"
+                    : "py-2 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 cursor-pointer transition";
+                gaTabBtn.className = !isCalc
+                    ? "py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-white text-ob-900 shadow-xs cursor-pointer transition"
+                    : "py-2 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 cursor-pointer transition";
+            }
+
+            if (calcView) calcView.classList.toggle("hidden", !isCalc);
+            if (gaView) gaView.classList.toggle("hidden", isCalc);
+
+            if (!isCalc) {
+                const postWeightVal = document.getElementById("bmi-post-weight")?.value || "";
+                const curWeightSel = document.getElementById("ga-gain-current-weight");
+                if (curWeightSel && postWeightVal !== "") {
+                    curWeightSel.value = postWeightVal;
+                }
+                calculateWeeklyWeightGain(true);
+            }
+        }
+
+        function getIomGuidelineByPreBmi(preBmi) {
+            if (preBmi < 18.5) {
+                return {
+                    groupLabel: "BMI ต่ำกว่าเกณฑ์ < 18.5",
+                    totalMin: 12.5,
+                    totalMax: 18.0,
+                    weeklyMin: 0.44,
+                    weeklyMax: 0.58,
+                    weeklyText: "0.44 - 0.58 กก./สัปดาห์ (เฉลี่ย ~0.51 กก.)"
+                };
+            }
+            if (preBmi < 25.0) {
+                return {
+                    groupLabel: "BMI ปกติ 18.5 - 24.9",
+                    totalMin: 11.5,
+                    totalMax: 16.0,
+                    weeklyMin: 0.35,
+                    weeklyMax: 0.50,
+                    weeklyText: "0.35 - 0.50 กก./สัปดาห์ (เฉลี่ย ~0.42 กก.)"
+                };
+            }
+            if (preBmi < 30.0) {
+                return {
+                    groupLabel: "BMI เกินเกณฑ์ 25.0 - 29.9",
+                    totalMin: 7.0,
+                    totalMax: 11.5,
+                    weeklyMin: 0.23,
+                    weeklyMax: 0.33,
+                    weeklyText: "0.23 - 0.33 กก./สัปดาห์ (เฉลี่ย ~0.28 กก.)"
+                };
+            }
+            return {
+                groupLabel: "BMI โรคอ้วน ≥ 30.0",
+                totalMin: 5.0,
+                totalMax: 9.0,
+                weeklyMin: 0.17,
+                weeklyMax: 0.27,
+                weeklyText: "0.17 - 0.27 กก./สัปดาห์ (เฉลี่ย ~0.22 กก.)"
+            };
+        }
+
+        /**
+         * Toggle visibility of the outside weight guideline advice panel on user click.
+         */
+        function toggleOutsideWeightGuide() {
+            playSelectChimeSound();
+            const contentEl = document.getElementById("outside-weight-guide-content");
+            const labelEl = document.getElementById("toggle-outside-guide-label");
+            const iconEl = document.getElementById("toggle-outside-guide-icon");
+            if (!contentEl) return;
+
+            const willShow = contentEl.classList.contains("hidden");
+            contentEl.classList.toggle("hidden", !willShow);
+
+            if (labelEl) {
+                labelEl.textContent = willShow ? "ซ่อนคำแนะนำ" : "คำแนะนำ";
+            }
+            if (iconEl) {
+                iconEl.className = willShow
+                    ? "fa-solid fa-chevron-up text-[10px]"
+                    : "fa-solid fa-chevron-down text-[10px]";
+            }
+        }
+
+        function calculateWeeklyWeightGain(silent = false) {
+            const heightCm = Number(document.getElementById("bmi-height")?.value || 160);
+            const preWeight = Number(document.getElementById("bmi-pre-weight")?.value || 55);
+            const weeksRaw = document.getElementById("ga-gain-weeks")?.value ?? "";
+            const daysRaw = document.getElementById("ga-gain-days")?.value ?? "";
+            const hasGaInput = weeksRaw !== "" || daysRaw !== "";
+            const weeks = Number(weeksRaw || 0);
+            const days = Number(daysRaw || 0);
+            const curWeightRaw = document.getElementById("ga-gain-current-weight")?.value || "";
+
+            const heightM = heightCm / 100;
+            const preBmi = preWeight / (heightM * heightM);
+            const iom = getIomGuidelineByPreBmi(preBmi);
+            const totalWeeks = weeks + days / 7;
+
+            const refBoldEl = document.getElementById("ga-gain-ref-bold");
+            if (refBoldEl) refBoldEl.textContent = `BMI ของคุณ ${preBmi.toFixed(2)}`;
+            const refGroupEl = document.getElementById("ga-gain-ref-group");
+            if (refGroupEl) refGroupEl.textContent = `(${iom.groupLabel})`;
+
+            const outsideSubtitleEl = document.getElementById("outside-weight-guide-subtitle");
+            if (outsideSubtitleEl) {
+                outsideSubtitleEl.textContent = `${iom.groupLabel} · ตลอดการตั้งครรภ์ +${iom.totalMin.toFixed(1)} ถึง +${iom.totalMax.toFixed(1)} กก.`;
+            }
+            const outsideBmiLineEl = document.getElementById("outside-fullterm-bmi-line");
+            if (outsideBmiLineEl) {
+                outsideBmiLineEl.textContent = iom.groupLabel;
+            }
+            const outsideRangeLineEl = document.getElementById("outside-fullterm-range-line");
+            if (outsideRangeLineEl) {
+                outsideRangeLineEl.textContent = `+${iom.totalMin.toFixed(1)} ถึง +${iom.totalMax.toFixed(1)} กก.`;
+            }
+
+            const groupBadge = document.getElementById("ga-gain-bmi-group-badge");
+            if (groupBadge) groupBadge.textContent = iom.groupLabel;
+
+            const resultBox = document.getElementById("ga-gain-result-box");
+            const hasCurrentWeight = curWeightRaw !== "";
+            if (resultBox) {
+                resultBox.classList.toggle("hidden", !(hasGaInput && hasCurrentWeight));
+            }
+            if (!(hasGaInput && hasCurrentWeight)) {
+                [1, 2, 3].forEach(idx => {
+                    const oc = document.getElementById(`outside-tri-card-${idx}`);
+                    if (oc) {
+                        oc.className = "rounded-xl p-2.5 border border-slate-200 bg-slate-50 min-w-0";
+                    }
+                });
+                if (!silent) playSelectChimeSound();
+                return;
+            }
+
+            // Trimester & Expected Gain Calculation
+            const triBadge = document.getElementById("ga-gain-trimester-badge");
+            const weeklyRateEl = document.getElementById("ga-gain-weekly-rate");
+            const weeklyNoteEl = document.getElementById("ga-gain-weekly-note");
+            const expectedTotalEl = document.getElementById("ga-gain-expected-total");
+            const fulltermGoalEl = document.getElementById("ga-gain-fullterm-goal");
+
+            let trimesterNum = 1;
+            let expectedMin = 0;
+            let expectedMax = 0;
+
+            if (totalWeeks < 14) {
+                trimesterNum = 1;
+                if (triBadge) {
+                    triBadge.textContent = "ไตรมาสที่ 1 (0 - 13+6 สัปดาห์)";
+                    triBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-900 border border-sky-200 break-words max-w-full";
+                }
+                if (weeklyRateEl) weeklyRateEl.textContent = "0.5 - 2.0 กก. / ไตรมาส";
+                if (weeklyNoteEl) weeklyNoteEl.textContent = "ไตรมาสแรกเพิ่มช้า (~0.05 - 0.15 กก./สัปดาห์)";
+                const ratio = Math.min(totalWeeks / 13, 1);
+                expectedMin = 0.5 * ratio;
+                expectedMax = 2.0 * ratio;
+            } else {
+                trimesterNum = totalWeeks < 28 ? 2 : 3;
+                if (triBadge) {
+                    triBadge.textContent = trimesterNum === 2
+                        ? "ไตรมาสที่ 2 (14+0 - 27+6 สัปดาห์)"
+                        : "ไตรมาสที่ 3 (28+0 - 40+0 สัปดาห์)";
+                    triBadge.className = trimesterNum === 2
+                        ? "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-200 break-words max-w-full"
+                        : "px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200 break-words max-w-full";
+                }
+                if (weeklyRateEl) weeklyRateEl.textContent = `${iom.weeklyMin.toFixed(2)} - ${iom.weeklyMax.toFixed(2)} กก./สัปดาห์`;
+                if (weeklyNoteEl) weeklyNoteEl.textContent = `เกณฑ์แนะนำไตรมาสที่ ${trimesterNum}`;
+                const weeksAfterT1 = totalWeeks - 13;
+                expectedMin = 0.5 + weeksAfterT1 * iom.weeklyMin;
+                expectedMax = 2.0 + weeksAfterT1 * iom.weeklyMax;
+            }
+
+            if (expectedTotalEl) expectedTotalEl.textContent = `+${expectedMin.toFixed(1)} ถึง +${expectedMax.toFixed(1)} กก.`;
+            if (fulltermGoalEl) fulltermGoalEl.textContent = `ตลอดการตั้งครรภ์: +${iom.totalMin.toFixed(1)} ถึง +${iom.totalMax.toFixed(1)} กก.`;
+
+            // Update Trimester Cards
+            const outRate2 = document.getElementById("outside-tri-rate-2");
+            const outRate3 = document.getElementById("outside-tri-rate-3");
+            if (outRate2) outRate2.textContent = `${iom.weeklyMin.toFixed(2)} - ${iom.weeklyMax.toFixed(2)} กก./wk`;
+            if (outRate3) outRate3.textContent = `${iom.weeklyMin.toFixed(2)} - ${iom.weeklyMax.toFixed(2)} กก./wk`;
+
+            [1, 2, 3].forEach(idx => {
+                const oc = document.getElementById(`outside-tri-card-${idx}`);
+                if (oc) {
+                    oc.className = idx === trimesterNum
+                        ? "rounded-xl p-2.5 border-2 border-ob-600 bg-ob-50/70 min-w-0"
+                        : "rounded-xl p-2.5 border border-slate-200 bg-slate-50 min-w-0";
+                }
+            });
+
+            // Evaluate Current Weight vs Expected Gain
+            const statusCard = document.getElementById("ga-gain-status-card");
+            const focusPill = document.getElementById("ga-gain-focus-pill");
+            const changedBadge = document.getElementById("ga-gain-focus-changed-badge");
+            const actualDiffEl = document.getElementById("ga-gain-actual-diff");
+            const alertMsgEl = document.getElementById("ga-gain-alert-msg");
+
+            if (curWeightRaw !== "" && statusCard && actualDiffEl && alertMsgEl) {
+                const curWeight = Number(curWeightRaw);
+                const actualGain = curWeight - preWeight;
+                statusCard.classList.remove("hidden");
+                actualDiffEl.textContent = `ขึ้นจริง ${actualGain >= 0 ? "+" : ""}${actualGain.toFixed(1)} กก. (เกณฑ์ +${expectedMin.toFixed(1)} ถึง +${expectedMax.toFixed(1)} กก.)`;
+
+                if (actualGain < expectedMin - 0.3) {
+                    statusCard.className = "rounded-2xl px-4 py-3 border space-y-2 bg-amber-100 text-amber-950 border-amber-300";
+                    if (focusPill) focusPill.textContent = "โฟกัส: เพิ่มน้ำหนัก";
+                    alertMsgEl.className = "text-xs sm:text-sm font-extrabold leading-relaxed break-words whitespace-pre-line pt-1 border-t border-black/10";
+                    alertMsgEl.textContent = `ขึ้นน้อยกว่าเกณฑ์\n→ เพิ่มสัปดาห์ละ ${iom.weeklyMin.toFixed(2)} - ${iom.weeklyMax.toFixed(2)} กก.`;
+                } else if (actualGain > expectedMax + 0.5) {
+                    statusCard.className = "rounded-2xl px-4 py-3 border space-y-2 bg-rose-100 text-rose-950 border-rose-300";
+                    if (focusPill) focusPill.textContent = "โฟกัส: คุมน้ำหนัก";
+                    alertMsgEl.className = "text-xs sm:text-sm font-extrabold leading-relaxed break-words whitespace-pre-line pt-1 border-t border-black/10";
+                    alertMsgEl.textContent = `เกินเกณฑ์ที่กำหนด\n→ คุมไม่ให้เกินสัปดาห์ละ ${iom.weeklyMax.toFixed(2)} กก.`;
+                } else {
+                    statusCard.className = "rounded-2xl px-4 py-3 border space-y-2 bg-emerald-50 text-emerald-950 border-emerald-300";
+                    if (focusPill) focusPill.textContent = "โฟกัส: รักษาระดับเดิม";
+                    alertMsgEl.textContent = `อยู่ในเกณฑ์ดี\n→ รักษาอัตรา ${iom.weeklyMin.toFixed(2)} - ${iom.weeklyMax.toFixed(2)} กก./สัปดาห์`;
+                }
+
+                if (!silent) {
+                    triggerFocusEffect(statusCard, changedBadge);
+                    playSelectChimeSound();
+                }
+            } else if (statusCard) {
+                statusCard.classList.add("hidden");
+                if (changedBadge) changedBadge.classList.add("hidden");
+                if (!silent) playSelectChimeSound();
+            }
+        }
+
+        /**
+         * Trigger visual focus pulse and show a brief indicator when calculation inputs change.
+         */
+        function triggerFocusEffect(cardEl, badgeEl) {
+            if (!cardEl) return;
+            cardEl.classList.remove("focus-updated-anim");
+            void cardEl.offsetWidth;
+            cardEl.classList.add("focus-updated-anim");
+
+            if (badgeEl) {
+                badgeEl.classList.remove("hidden");
+                if (badgeEl._focusTimer) clearTimeout(badgeEl._focusTimer);
+                badgeEl._focusTimer = setTimeout(() => {
+                    badgeEl.classList.add("hidden");
+                }, 1800);
+            }
+        }
+
+        /**
+         * Sync header title and footer text depending on active module ("ga" or "bmi").
+         */
+        function syncHeaderAndFooterForModule() {
+            const lang = t();
+            const titleEl = document.getElementById("app-title");
+            const footer1El = document.getElementById("footer-line-1");
+            const footer2El = document.getElementById("footer-line-2");
+            if (currentModule === "bmi") {
+                if (titleEl) titleEl.textContent = lang.bmiAppTitle;
+                if (footer1El) footer1El.textContent = lang.bmiFooterLine1;
+                if (footer2El) footer2El.textContent = lang.bmiFooterLine2;
+            } else {
+                if (titleEl) titleEl.textContent = lang.appTitle;
+                if (footer1El) footer1El.textContent = lang.footerLine1;
+                if (footer2El) footer2El.textContent = lang.footerLine2;
+            }
+        }
+
+        /**
+         * Navigate to the initial Welcome Hub screen.
+         */
+        function backToWelcomeHub() {
+            currentModule = "welcome";
+            selectedModeNum = null;
+            document.getElementById("welcome-hub-card").classList.remove("hidden");
+            document.getElementById("app-header").classList.add("hidden");
+            document.getElementById("footer-text").classList.add("hidden");
+            document.getElementById("mode-selector-card").classList.add("hidden");
+            document.getElementById("active-workspace-bar").classList.add("hidden");
+            document.getElementById("bmi-calculator-card").classList.add("hidden");
+            [1, 2, 3].forEach(num => {
+                const card = document.getElementById(`case-${num}-card`);
+                if (card) card.classList.add("hidden");
+            });
+            const wheelCard = document.getElementById("wheel-mode-card");
+            if (wheelCard) wheelCard.classList.add("hidden");
+        }
+
+        /**
+         * Enter either the GA module or BMI module from the Welcome Hub.
+         */
+        function enterModule(moduleName) {
+            playSelectChimeSound();
+            if (moduleName === "bmi") {
+                currentModule = "bmi";
+                selectedModeNum = null;
+                syncHeaderAndFooterForModule();
+                document.getElementById("welcome-hub-card").classList.add("hidden");
+                document.getElementById("mode-selector-card").classList.add("hidden");
+                document.getElementById("active-workspace-bar").classList.add("hidden");
+                [1, 2, 3].forEach(num => {
+                    const card = document.getElementById(`case-${num}-card`);
+                    if (card) card.classList.add("hidden");
+                });
+                document.getElementById("app-header").classList.remove("hidden");
+                document.getElementById("footer-text").classList.remove("hidden");
+                document.getElementById("bmi-calculator-card").classList.remove("hidden");
+                switchBmiSubTab("calc");
+            } else {
+                backToModeSelector();
+            }
+        }
+
+        /**
+         * Refresh month and year labels when switching language without losing selected values.
+         */
+        function refreshLocalizedSelectLabels() {
+            const lang = t();
+            ["c1", "c2"].forEach(prefix => {
+                const monthSel = document.getElementById(`${prefix}-month`);
+                const yearSel = document.getElementById(`${prefix}-year`);
+                if (monthSel) {
+                    const curM = monthSel.value;
+                    monthSel.innerHTML = "";
+                    lang.months.forEach((mName, idx) => {
+                        const opt = document.createElement("option");
+                        opt.value = String(idx);
+                        opt.textContent = mName;
+                        if (String(idx) === curM) opt.selected = true;
+                        monthSel.appendChild(opt);
+                    });
+                }
+                if (yearSel) {
+                    const curY = yearSel.value;
+                    yearSel.innerHTML = "";
+                    CE_YEARS.forEach(ceYr => {
+                        const opt = document.createElement("option");
+                        opt.value = String(ceYr);
+                        opt.textContent = String(lang.useBuddhistYear ? ceYr + 543 : ceYr);
+                        if (String(ceYr) === curY) opt.selected = true;
+                        yearSel.appendChild(opt);
+                    });
+                }
+            });
+        }
+
+        /**
+         * Helper when opening postpartum weight dropdown so user starts near 60.0 kg.
+         */
+        function scrollPostWeightTo60(selectEl) {
+            if (!selectEl || selectEl.value !== "") return;
+            const opt60 = Array.from(selectEl.options).find(o => o.value === "60.0");
+            if (opt60) {
+                selectEl.value = "60.0";
+                calculateBmi(null, false);
+            }
+        }
+
+        /**
+         * Return to the GA mode selector screen (LMP / EDC / GA).
+         */
+        function backToModeSelector() {
+            currentModule = "ga";
+            selectedModeNum = null;
+            syncHeaderAndFooterForModule();
+            document.getElementById("welcome-hub-card").classList.add("hidden");
+            document.getElementById("bmi-calculator-card").classList.add("hidden");
+            document.getElementById("app-header").classList.remove("hidden");
+            document.getElementById("footer-text").classList.remove("hidden");
+            document.getElementById("mode-selector-card").classList.remove("hidden");
+            document.getElementById("active-workspace-bar").classList.add("hidden");
+            [1, 2, 3].forEach(num => {
+                const card = document.getElementById(`case-${num}-card`);
+                if (card) card.classList.add("hidden");
+            });
+            const wheelCard = document.getElementById("wheel-mode-card");
+            if (wheelCard) wheelCard.classList.add("hidden");
+        }
+
+        // =====================================================================
+        // 3C. INTERACTIVE PREGNANCY WHEEL MODE
+        // =====================================================================
+        const WHEEL_COLORS = [
+            "#fda4af", "#fde047", "#fdba74", "#7dd3fc", "#bef264", "#93c5fd",
+            "#c4b5fd", "#f9a8d4", "#a5f3fc", "#fcd34d", "#fca5a5", "#86efac"
+        ];
+        let wheelLmpDate = null;
+        let wheelDragging = false;
+        let wheelLastAngle = null;
+        let lastWheelSummaryText = "";
+
+        function polarToCartesian(cx, cy, r, angleDeg) {
+            const rad = ((angleDeg - 90) * Math.PI) / 180;
+            return {
+                x: cx + r * Math.cos(rad),
+                y: cy + r * Math.sin(rad)
+            };
+        }
+
+        function describeAnnularSector(cx, cy, rOuter, rInner, startAngle, endAngle) {
+            const p1 = polarToCartesian(cx, cy, rOuter, startAngle);
+            const p2 = polarToCartesian(cx, cy, rOuter, endAngle);
+            const p3 = polarToCartesian(cx, cy, rInner, endAngle);
+            const p4 = polarToCartesian(cx, cy, rInner, startAngle);
+            const largeArc = Math.abs(endAngle - startAngle) > 180 ? 1 : 0;
+            const sweepOuter = endAngle >= startAngle ? 1 : 0;
+            const sweepInner = endAngle >= startAngle ? 0 : 1;
+            return [
+                `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+                `A ${rOuter} ${rOuter} 0 ${largeArc} ${sweepOuter} ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+                `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+                `A ${rInner} ${rInner} 0 ${largeArc} ${sweepInner} ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+                "Z"
+            ].join(" ");
+        }
+
+        function buildPregnancyWheelSvg() {
+            const outerGroup = document.getElementById("wheel-outer-ring");
+            const innerGroup = document.getElementById("wheel-rotatable-disc");
+            if (!outerGroup || !innerGroup) return;
+
+            outerGroup.innerHTML = "";
+            innerGroup.innerHTML = "";
+
+            const svgNS = "http://www.w3.org/2000/svg";
+            const addEl = (parent, tag, attrs) => {
+                const el = document.createElementNS(svgNS, tag);
+                Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+                parent.appendChild(el);
+                return el;
+            };
+
+            const thMonths = I18N.th.months;
+            const degPerDay = 360 / 365;
+            let dayCursor = 0;
+
+            // Fixed Outer Calendar Ring (365 days across 12 months)
+            addEl(outerGroup, "circle", { cx: 0, cy: 0, r: 196, fill: "#ffffff", stroke: "#cbd5e1", "stroke-width": 2 });
+            for (let m = 0; m < 12; m++) {
+                const daysInM = new Date(Date.UTC(2025, m + 1, 0)).getUTCDate();
+                const startA = dayCursor * degPerDay;
+                const endA = (dayCursor + daysInM) * degPerDay;
+                const midA = (startA + endA) / 2;
+
+                addEl(outerGroup, "path", {
+                    d: describeAnnularSector(0, 0, 192, 160, startA, endA),
+                    fill: WHEEL_COLORS[m % WHEEL_COLORS.length],
+                    stroke: "#ffffff",
+                    "stroke-width": 1.2
+                });
+
+                const labelPos = polarToCartesian(0, 0, 176, midA);
+                const textEl = addEl(outerGroup, "text", {
+                    x: labelPos.x.toFixed(1),
+                    y: labelPos.y.toFixed(1),
+                    "text-anchor": "middle",
+                    "dominant-baseline": "central",
+                    fill: "#1e293b",
+                    "font-size": "11.5",
+                    "font-weight": "800",
+                    transform: `rotate(${midA.toFixed(1)} ${labelPos.x.toFixed(1)} ${labelPos.y.toFixed(1)})`
+                });
+                textEl.textContent = thMonths[m];
+
+                addEl(outerGroup, "path", {
+                    d: describeAnnularSector(0, 0, 160, 134, startA, endA),
+                    fill: "#fffbeb",
+                    stroke: "#e2e8f0",
+                    "stroke-width": 0.8
+                });
+
+                // Day ticks & milestone labels (5, 10, 15, 20, 25, 30)
+                for (let d = 1; d <= daysInM; d++) {
+                    const a = (dayCursor + d - 0.5) * degPerDay;
+                    const isMajor = d % 5 === 0;
+                    const pOuter = polarToCartesian(0, 0, 160, a);
+                    const pInner = polarToCartesian(0, 0, isMajor ? 148 : 154, a);
+                    addEl(outerGroup, "line", {
+                        x1: pOuter.x.toFixed(1),
+                        y1: pOuter.y.toFixed(1),
+                        x2: pInner.x.toFixed(1),
+                        y2: pInner.y.toFixed(1),
+                        stroke: isMajor ? "#0f172a" : "#64748b",
+                        "stroke-width": isMajor ? 1.4 : 0.7
+                    });
+                    if (isMajor && d <= 30) {
+                        const numPos = polarToCartesian(0, 0, 141, a);
+                        const numEl = addEl(outerGroup, "text", {
+                            x: numPos.x.toFixed(1),
+                            y: numPos.y.toFixed(1),
+                            "text-anchor": "middle",
+                            "dominant-baseline": "central",
+                            fill: "#0f172a",
+                            "font-size": "7.5",
+                            "font-weight": "700",
+                            transform: `rotate(${a.toFixed(1)} ${numPos.x.toFixed(1)} ${numPos.y.toFixed(1)})`
+                        });
+                        numEl.textContent = String(d);
+                    }
+                }
+
+                dayCursor += daysInM;
+            }
+
+            // Rotatable Inner GA Disc (0 to 42 weeks)
+            addEl(innerGroup, "circle", { cx: 0, cy: 0, r: 133, fill: "#ffffff", stroke: "#475569", "stroke-width": 2 });
+            addEl(innerGroup, "path", {
+                d: describeAnnularSector(0, 0, 131, 98, 0, 280 * degPerDay),
+                fill: "#fff1f2",
+                stroke: "#fda4af",
+                "stroke-width": 1
+            });
+            addEl(innerGroup, "path", {
+                d: describeAnnularSector(0, 0, 131, 98, 280 * degPerDay, 301 * degPerDay),
+                fill: "#fef3c7",
+                stroke: "#f59e0b",
+                "stroke-width": 1
+            });
+
+            // Week markings (0 to 42 weeks)
+            for (let w = 0; w <= 42; w++) {
+                const a = w * 7 * degPerDay;
+                const p1 = polarToCartesian(0, 0, 131, a);
+                const p2 = polarToCartesian(0, 0, 114, a);
+                addEl(innerGroup, "line", {
+                    x1: p1.x.toFixed(1),
+                    y1: p1.y.toFixed(1),
+                    x2: p2.x.toFixed(1),
+                    y2: p2.y.toFixed(1),
+                    stroke: w === 40 ? "#dc2626" : "#334155",
+                    "stroke-width": w === 40 ? 2 : 1
+                });
+
+                const midA = (w + 0.5) * 7 * degPerDay;
+                const wPos = polarToCartesian(0, 0, 122, midA);
+                const isHighlightW = [4, 8, 12, 16, 20, 24, 28, 32, 36, 37, 40].includes(w);
+                if (isHighlightW) {
+                    const bgPos = polarToCartesian(0, 0, 122, midA);
+                    addEl(innerGroup, "circle", {
+                        cx: bgPos.x.toFixed(1),
+                        cy: bgPos.y.toFixed(1),
+                        r: 7.2,
+                        fill: w === 40 ? "#dc2626" : "#ef4444"
+                    });
+                }
+                const wText = addEl(innerGroup, "text", {
+                    x: wPos.x.toFixed(1),
+                    y: wPos.y.toFixed(1),
+                    "text-anchor": "middle",
+                    "dominant-baseline": "central",
+                    fill: isHighlightW ? "#ffffff" : "#0f172a",
+                    "font-size": "8.5",
+                    "font-weight": "800",
+                    transform: `rotate(${midA.toFixed(1)} ${wPos.x.toFixed(1)} ${wPos.y.toFixed(1)})`
+                });
+                wText.textContent = String(w);
+            }
+
+            // Month numbers inside wheel (1 to 9 months)
+            for (let mNum = 1; mNum <= 9; mNum++) {
+                const a = (mNum * 30.4) * degPerDay;
+                const mPos = polarToCartesian(0, 0, 82, a);
+                const mText = addEl(innerGroup, "text", {
+                    x: mPos.x.toFixed(1),
+                    y: mPos.y.toFixed(1),
+                    "text-anchor": "middle",
+                    "dominant-baseline": "central",
+                    fill: "#0f172a",
+                    "font-size": "11",
+                    "font-weight": "800"
+                });
+                mText.textContent = String(mNum);
+            }
+
+            // EDC pointer marker at 40 weeks (280 days)
+            const edcAngle = 280 * degPerDay;
+            const edcTip = polarToCartesian(0, 0, 134, edcAngle);
+            const edcBaseL = polarToCartesian(0, 0, 124, edcAngle - 2.5);
+            const edcBaseR = polarToCartesian(0, 0, 124, edcAngle + 2.5);
+            addEl(innerGroup, "polygon", {
+                points: `${edcTip.x.toFixed(1)},${edcTip.y.toFixed(1)} ${edcBaseL.x.toFixed(1)},${edcBaseL.y.toFixed(1)} ${edcBaseR.x.toFixed(1)},${edcBaseR.y.toFixed(1)}`,
+                fill: "#0284c7"
+            });
+
+            setupWheelPointerEvents();
+        }
+
+        function getDayOfYearOffset(dateObj) {
+            const startOfYear = new Date(Date.UTC(dateObj.getUTCFullYear(), 0, 1));
+            return Math.min(364, Math.max(0, diffDaysUtc(dateObj, startOfYear)));
+        }
+
+        function getPointerAngleDeg(clientX, clientY) {
+            const svg = document.getElementById("pregnancy-wheel-svg");
+            if (!svg) return 0;
+            const rect = svg.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const rad = Math.atan2(clientY - cy, clientX - cx);
+            return ((rad * 180) / Math.PI + 90 + 360) % 360;
+        }
+
+        function setupWheelPointerEvents() {
+            const svg = document.getElementById("pregnancy-wheel-svg");
+            if (!svg || svg._wheelBound) return;
+            svg._wheelBound = true;
+
+            const onStart = (clientX, clientY) => {
+                wheelDragging = true;
+                wheelLastAngle = getPointerAngleDeg(clientX, clientY);
+            };
+            const onMove = (clientX, clientY) => {
+                if (!wheelDragging || !wheelLmpDate) return;
+                const ang = getPointerAngleDeg(clientX, clientY);
+                let deltaDeg = ang - wheelLastAngle;
+                if (deltaDeg > 180) deltaDeg -= 360;
+                if (deltaDeg < -180) deltaDeg += 360;
+                wheelLastAngle = ang;
+
+                const dayDelta = Math.round(deltaDeg / (360 / 365));
+                if (dayDelta !== 0) {
+                    wheelLmpDate = addDaysUtc(wheelLmpDate, dayDelta);
+                    updateWheelDisplay(false);
+                }
+            };
+            const onEnd = () => {
+                wheelDragging = false;
+                wheelLastAngle = null;
+            };
+
+            svg.addEventListener("mousedown", (e) => onStart(e.clientX, e.clientY));
+            window.addEventListener("mousemove", (e) => onMove(e.clientX, e.clientY));
+            window.addEventListener("mouseup", onEnd);
+
+            svg.addEventListener("touchstart", (e) => {
+                if (e.touches.length > 0) {
+                    onStart(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+            window.addEventListener("touchmove", (e) => {
+                if (wheelDragging && e.touches.length > 0) {
+                    onMove(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+            window.addEventListener("touchend", onEnd);
+        }
+
+        function updateWheelDisplay(playSound = false) {
+            if (!wheelLmpDate) {
+                wheelLmpDate = getTodayUtcDate();
+            }
+            const innerGroup = document.getElementById("wheel-rotatable-disc");
+            const doy = getDayOfYearOffset(wheelLmpDate);
+            const rotDeg = doy * (360 / 365);
+            if (innerGroup) {
+                innerGroup.setAttribute("transform", `rotate(${rotDeg.toFixed(2)})`);
+            }
+
+            const refDate = getReferenceDate();
+            const gaTotalDays = diffDaysUtc(refDate, wheelLmpDate);
+            const edcDate = addDaysUtc(wheelLmpDate, GESTATION_DAYS);
+            const lang = t();
+
+            const { weeks, days } = daysToWeeksAndDays(gaTotalDays);
+            const signPrefix = gaTotalDays < 0 ? "-" : "";
+            const gaMainText = `${signPrefix}${lang.formatGa(weeks, days)}`;
+            const remDays = GESTATION_DAYS - gaTotalDays;
+            const gaSubText = gaTotalDays < 0
+                ? formatOutOfRangeGaMessage(gaTotalDays)
+                : lang.formatGaSub(gaTotalDays, Math.max(0, remDays));
+
+            const tri = getTrimesterInfo(Math.max(0, gaTotalDays));
+            const badge = document.getElementById("wheel-trimester-badge");
+            if (badge) {
+                badge.textContent = tri.label;
+                badge.className = `px-3 py-1 rounded-full text-xs font-bold border ${tri.badgeClass}`;
+            }
+
+            document.getElementById("wheel-ga-main").textContent = gaMainText;
+            document.getElementById("wheel-ga-sub").textContent = gaSubText;
+            const centerGaEl = document.getElementById("wheel-center-ga-text");
+            if (centerGaEl) {
+                centerGaEl.textContent = `${signPrefix}${weeks}w ${days}d`;
+            }
+            const lmpFormatted = formatLocalizedDate(wheelLmpDate);
+            const lmpDow = formatLocalizedDayOfWeek(wheelLmpDate);
+
+            const topBadgeEl = document.getElementById("wheel-top-pointer-badge");
+            if (topBadgeEl) {
+                topBadgeEl.textContent = `♥ LMP: ${wheelLmpDate.getUTCDate()} ${lang.months[wheelLmpDate.getUTCMonth()]}`;
+            }
+            document.getElementById("wheel-edc-main").textContent = formatLocalizedDate(edcDate);
+            document.getElementById("wheel-edc-sub").textContent = formatLocalizedDayOfWeek(edcDate);
+            document.getElementById("wheel-clinical-note").textContent = tri.note;
+
+            lastWheelSummaryText = [
+                lang.summaryHeader(formatLocalizedDate(refDate)),
+                lang.summaryGa(gaMainText),
+                lang.summaryEdc(formatLocalizedDate(edcDate), formatLocalizedDayOfWeek(edcDate)),
+                lang.summaryLmp(formatLocalizedDate(wheelLmpDate), formatLocalizedDayOfWeek(wheelLmpDate)),
+                lang.summaryTri(tri.label)
+            ].join("\n");
+
+            if (playSound) playSelectChimeSound();
+        }
+
+        function stepWheelDays(deltaDays) {
+            if (!wheelLmpDate) wheelLmpDate = addDaysUtc(getTodayUtcDate(), -70);
+            wheelLmpDate = addDaysUtc(wheelLmpDate, deltaDays);
+            updateWheelDisplay(true);
+        }
+
+        function resetWheelToToday() {
+            wheelLmpDate = getTodayUtcDate();
+            updateWheelDisplay(true);
+        }
+
+        function scrollToWheelSummaryBox() {
+            playSelectChimeSound();
+            const box = document.getElementById("wheel-summary-box");
+            if (box) {
+                box.scrollIntoView({ behavior: "smooth", block: "center" });
+                triggerFocusEffect(box, null);
+            }
+        }
+
+        function openWheelMode() {
+            playSelectChimeSound();
+            currentModule = "ga";
+            selectedModeNum = 4;
+            syncHeaderAndFooterForModule();
+            document.getElementById("welcome-hub-card").classList.add("hidden");
+            document.getElementById("bmi-calculator-card").classList.add("hidden");
+            document.getElementById("mode-selector-card").classList.add("hidden");
+            document.getElementById("active-workspace-bar").classList.add("hidden");
+            [1, 2, 3].forEach(num => {
+                const card = document.getElementById(`case-${num}-card`);
+                if (card) card.classList.add("hidden");
+            });
+            document.getElementById("app-header").classList.remove("hidden");
+            document.getElementById("footer-text").classList.remove("hidden");
+            document.getElementById("wheel-mode-card").classList.remove("hidden");
+
+            buildPregnancyWheelSvg();
+            if (!wheelLmpDate) wheelLmpDate = getTodayUtcDate();
+            updateWheelDisplay(false);
+        }
+
+        function switchWheelToMode(modeNum) {
+            if (![1, 2, 3].includes(modeNum)) return;
+            const wheelCard = document.getElementById("wheel-mode-card");
+            if (wheelCard) wheelCard.classList.add("hidden");
+            selectCalculationMode(modeNum);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function copyWheelSummary() {
+            if (!lastWheelSummaryText) return;
+            const textarea = document.createElement("textarea");
+            textarea.value = lastWheelSummaryText;
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand("copy");
+                showToast(t().toastCopied);
+            } catch (err) {
+                showToast(t().toastCopyFail);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        /**
+         * Enter a calculation mode (1 = LMP, 2 = EDC, 3 = GA), hiding the landing selector.
+         */
+        function selectCalculationMode(modeNum) {
+            if (![1, 2, 3].includes(modeNum)) return;
+            playSelectChimeSound();
+            selectedModeNum = modeNum;
+
+            document.getElementById("mode-selector-card").classList.add("hidden");
+            document.getElementById("active-workspace-bar").classList.remove("hidden");
+
+            const lang = t();
+            const pillConfig = {
+                1: { text: lang.modePill1, cls: "px-3 py-1 rounded-full text-xs font-bold bg-ob-700 text-white" },
+                2: { text: lang.modePill2, cls: "px-3 py-1 rounded-full text-xs font-bold bg-rosewarm-700 text-white" },
+                3: { text: lang.modePill3, cls: "px-3 py-1 rounded-full text-xs font-bold bg-amber-600 text-white" }
+            };
+            const pill = document.getElementById("active-mode-pill");
+            if (pill && pillConfig[modeNum]) {
+                pill.textContent = pillConfig[modeNum].text;
+                pill.className = pillConfig[modeNum].cls;
+            }
+
+            [1, 2, 3].forEach(num => {
+                const card = document.getElementById(`case-${num}-card`);
+                const isSelected = num === modeNum;
+                if (card) {
+                    card.classList.toggle("hidden", !isSelected);
+                    card.classList.toggle("case-card-highlight", isSelected && lastActiveCaseNum === num);
+                }
+            });
+        }
+
+        /**
+         * Switch active UI language and re-render dates/results immediately.
+         */
+        function setLanguage(langCode) {
+            if (!I18N[langCode]) return;
+            playLanguageSwitchSound();
+            currentLang = langCode;
+            const lang = t();
+            document.documentElement.lang = lang.htmlLang;
+
+            // Update language switcher button styles
+            ["th", "en", "my", "km", "lo"].forEach(code => {
+                const btn = document.getElementById(`lang-btn-${code}`);
+                if (!btn) return;
+                if (code === langCode) {
+                    btn.className = "lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer shrink-0 bg-ob-700 text-white border-ob-700";
+                } else {
+                    btn.className = "lang-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer shrink-0 bg-white text-slate-700 border-slate-200 hover:bg-slate-100";
+                }
+            });
+
+            // Update static text labels
+            document.getElementById("app-title").textContent = lang.appTitle;
+            document.getElementById("welcome-heading").textContent = lang.welcomeHeading;
+            document.getElementById("welcome-subtitle").textContent = lang.welcomeSubtitle;
+            document.getElementById("hub-title-ga").textContent = lang.hubTitleGa;
+            document.getElementById("hub-sub-ga").textContent = lang.hubSubGa;
+            document.getElementById("hub-title-bmi").textContent = lang.hubTitleBmi;
+            document.getElementById("hub-sub-bmi").textContent = lang.hubSubBmi;
+            document.querySelectorAll(".btn-home-text").forEach(el => {
+                el.textContent = lang.homeBtn;
+            });
+            document.getElementById("bmi-heading").textContent = lang.bmiHeading;
+            document.getElementById("bmi-height-label").textContent = lang.bmiHeightLabel;
+            document.getElementById("bmi-pre-weight-label").textContent = lang.bmiPreWeightLabel;
+            document.getElementById("bmi-post-weight-label").textContent = lang.bmiPostWeightLabel;
+            document.getElementById("bmi-pre-title").textContent = lang.bmiPreTitle;
+            document.getElementById("bmi-post-title").textContent = lang.bmiPostTitle;
+            document.getElementById("header-date-label").textContent = lang.todayLabel;
+            document.querySelectorAll(".btn-reset-text").forEach(el => {
+                el.textContent = lang.resetBtn;
+            });
+            document.getElementById("select-mode-heading").textContent = lang.selectModeHeading;
+            document.getElementById("mode-sub-1").textContent = lang.modeSub1;
+            document.getElementById("mode-sub-2").textContent = lang.modeSub2;
+            document.getElementById("mode-sub-3").textContent = lang.modeSub3;
+            const sub4El = document.getElementById("mode-sub-4");
+            if (sub4El) sub4El.textContent = lang.modeSub4;
+            document.getElementById("btn-change-mode-text").textContent = lang.changeMode;
+
+            document.getElementById("c1-heading").textContent = lang.c1Heading;
+            document.getElementById("c2-heading").textContent = lang.c2Heading;
+            document.getElementById("c3-heading").textContent = lang.c3Heading;
+
+            document.getElementById("c1-day-label").textContent = lang.dayLabel;
+            document.getElementById("c1-month-label").textContent = lang.monthLabel;
+            document.getElementById("c1-year-label").textContent = lang.yearLabel;
+            document.getElementById("c2-day-label").textContent = lang.dayLabel;
+            document.getElementById("c2-month-label").textContent = lang.monthLabel;
+            document.getElementById("c2-year-label").textContent = lang.yearLabel;
+
+            document.getElementById("c3-weeks-label").textContent = lang.weeksLabel;
+            document.getElementById("c3-weeks-unit").textContent = lang.weeksLabel;
+            document.getElementById("c3-days-label").textContent = lang.daysLabel;
+            document.getElementById("c3-days-unit").textContent = lang.daysLabel;
+
+            document.getElementById("c1-ga-title").textContent = lang.gaResultTitle;
+            document.getElementById("c1-edc-title").textContent = lang.edcResultTitle;
+            document.getElementById("c2-ga-title").textContent = lang.gaResultTitle;
+            document.getElementById("c2-lmp-title").textContent = lang.lmpResultTitle;
+            document.getElementById("c3-edc-title").textContent = lang.edcResultTitle;
+            document.getElementById("c3-lmp-title").textContent = lang.lmpResultTitle;
+
+            document.getElementById("center-alert-title").textContent = lang.alertTitle;
+            document.getElementById("center-alert-btn").textContent = lang.alertBtn;
+            document.getElementById("cal-today-btn").textContent = lang.calendarTodayBtn;
+            document.getElementById("cal-close-btn").textContent = lang.calendarCloseBtn;
+            document.querySelectorAll(".open-calendar-btn-text").forEach(el => {
+                el.textContent = lang.openCalendarBtn;
+            });
+            if (calendarTargetCase) {
+                document.getElementById("calendar-picker-title").textContent =
+                    calendarTargetCase === 1 ? lang.calendarTitleLmp : lang.calendarTitleEdc;
+                renderCalendarPickerGrid();
+            }
+            document.getElementById("footer-line-1").textContent = lang.footerLine1;
+            document.getElementById("footer-line-2").textContent = lang.footerLine2;
+            syncHeaderAndFooterForModule();
+
+            document.querySelectorAll(".copy-btn-label").forEach(el => {
+                el.textContent = lang.copyBtn;
+            });
+
+            if (selectedModeNum) {
+                const pill = document.getElementById("active-mode-pill");
+                if (pill) {
+                    pill.textContent = selectedModeNum === 1 ? lang.modePill1 : selectedModeNum === 2 ? lang.modePill2 : lang.modePill3;
+                }
+            }
+
+            // Update header date
+            updateHeaderDateDisplay();
+
+            // Refresh month and year dropdown labels while preserving selected values
+            refreshLocalizedSelectLabels();
+
+            // Re-render active calculation result in the newly chosen language (without replaying sound)
+            if (lastActiveCaseNum) {
+                recalculateQuietly(lastActiveCaseNum);
+            }
+            if (!document.getElementById("bmi-result-box").classList.contains("hidden")) {
+                calculateBmi(null, true);
+            }
+        }
+
+        function showCenterAlert(message, customTitle = null) {
+            playErrorBuzzerSound();
+            const modal = document.getElementById("center-alert-modal");
+            const titleEl = document.getElementById("center-alert-title");
+            const textEl = document.getElementById("center-alert-text");
+            if (titleEl) titleEl.textContent = customTitle || t().alertTitle;
+            if (textEl) textEl.textContent = message;
+            if (modal) modal.classList.remove("hidden");
+        }
+
+        function showResetNoticeAlert(message) {
+            const modal = document.getElementById("center-alert-modal");
+            const textEl = document.getElementById("center-alert-text");
+            if (textEl) textEl.textContent = message;
+            if (modal) modal.classList.remove("hidden");
+        }
+
+        function hideCenterAlert() {
+            const modal = document.getElementById("center-alert-modal");
+            if (modal) modal.classList.add("hidden");
+        }
+
+        function showToast(message) {
+            const box = document.getElementById("toast-box");
+            const textEl = document.getElementById("toast-text");
+            if (!box || !textEl) return;
+
+            textEl.textContent = message;
+            box.classList.remove("hidden");
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(hideToast, 2600);
+        }
+
+        function hideToast() {
+            const box = document.getElementById("toast-box");
+            if (box) box.classList.add("hidden");
+        }
+
+        // =====================================================================
+        // 3B. INTERACTIVE CALENDAR PICKER POPUP (FOR LMP & EDC)
+        // =====================================================================
+        function openCalendarPicker(caseNum) {
+            if (![1, 2].includes(caseNum)) return;
+            playSelectChimeSound();
+            calendarTargetCase = caseNum;
+
+            const prefix = caseNum === 1 ? "c1" : "c2";
+            const dayVal = document.getElementById(`${prefix}-day`).value;
+            const monthVal = document.getElementById(`${prefix}-month`).value;
+            const yearVal = document.getElementById(`${prefix}-year`).value;
+
+            const currentPicked = createUtcDateFromCe(dayVal, monthVal, yearVal) || getTodayUtcDate();
+            calendarSelectedDate = currentPicked;
+            calendarViewYear = currentPicked.getUTCFullYear();
+            calendarViewMonth = currentPicked.getUTCMonth();
+
+            const lang = t();
+            document.getElementById("calendar-picker-title").textContent =
+                caseNum === 1 ? lang.calendarTitleLmp : lang.calendarTitleEdc;
+
+            populateCalendarMonthYearSelects();
+            renderCalendarPickerGrid();
+
+            const modal = document.getElementById("calendar-picker-modal");
+            if (modal) modal.classList.remove("hidden");
+        }
+
+        function closeCalendarPicker() {
+            const modal = document.getElementById("calendar-picker-modal");
+            if (modal) modal.classList.add("hidden");
+            calendarTargetCase = null;
+        }
+
+        function populateCalendarMonthYearSelects() {
+            const lang = t();
+            const monthSel = document.getElementById("cal-picker-month");
+            const yearSel = document.getElementById("cal-picker-year");
+
+            if (monthSel) {
+                monthSel.innerHTML = "";
+                lang.months.forEach((mName, idx) => {
+                    const opt = document.createElement("option");
+                    opt.value = String(idx);
+                    opt.textContent = mName;
+                    if (idx === calendarViewMonth) opt.selected = true;
+                    monthSel.appendChild(opt);
+                });
+            }
+
+            if (yearSel) {
+                yearSel.innerHTML = "";
+                const yearsList = CE_YEARS.includes(calendarViewYear)
+                    ? CE_YEARS
+                    : [calendarViewYear - 1, calendarViewYear, calendarViewYear + 1];
+                yearsList.forEach(ceYr => {
+                    const opt = document.createElement("option");
+                    opt.value = String(ceYr);
+                    opt.textContent = String(lang.useBuddhistYear ? ceYr + 543 : ceYr);
+                    if (ceYr === calendarViewYear) opt.selected = true;
+                    yearSel.appendChild(opt);
+                });
+            }
+        }
+
+        function stepCalendarMonth(delta) {
+            const nextDate = new Date(Date.UTC(calendarViewYear, calendarViewMonth + delta, 1));
+            calendarViewYear = nextDate.getUTCFullYear();
+            calendarViewMonth = nextDate.getUTCMonth();
+            populateCalendarMonthYearSelects();
+            renderCalendarPickerGrid();
+        }
+
+        function onCalendarDropdownChange() {
+            const monthSel = document.getElementById("cal-picker-month");
+            const yearSel = document.getElementById("cal-picker-year");
+            if (monthSel) calendarViewMonth = Number(monthSel.value);
+            if (yearSel) calendarViewYear = Number(yearSel.value);
+            renderCalendarPickerGrid();
+        }
+
+        function jumpCalendarToToday() {
+            const today = getTodayUtcDate();
+            calendarViewYear = today.getUTCFullYear();
+            calendarViewMonth = today.getUTCMonth();
+            populateCalendarMonthYearSelects();
+            selectCalendarDay(today.getUTCDate());
+        }
+
+        function renderCalendarPickerGrid() {
+            const lang = t();
+            const headersEl = document.getElementById("cal-weekday-headers");
+            const gridEl = document.getElementById("cal-day-grid");
+            if (!headersEl || !gridEl) return;
+
+            headersEl.innerHTML = "";
+            const shortDow = lang.shortDaysOfWeek || ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+            shortDow.forEach((label, idx) => {
+                const div = document.createElement("div");
+                div.textContent = label;
+                if (idx === 0) div.classList.add("text-rose-600");
+                headersEl.appendChild(div);
+            });
+
+            gridEl.innerHTML = "";
+            const firstDayOfMonth = new Date(Date.UTC(calendarViewYear, calendarViewMonth, 1));
+            const startWeekday = firstDayOfMonth.getUTCDay();
+            const daysInMonth = new Date(Date.UTC(calendarViewYear, calendarViewMonth + 1, 0)).getUTCDate();
+            const today = getTodayUtcDate();
+
+            for (let i = 0; i < startWeekday; i++) {
+                const spacer = document.createElement("div");
+                spacer.className = "h-10";
+                gridEl.appendChild(spacer);
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = String(d);
+
+                const isToday =
+                    today.getUTCFullYear() === calendarViewYear &&
+                    today.getUTCMonth() === calendarViewMonth &&
+                    today.getUTCDate() === d;
+
+                const isSelected =
+                    calendarSelectedDate &&
+                    calendarSelectedDate.getUTCFullYear() === calendarViewYear &&
+                    calendarSelectedDate.getUTCMonth() === calendarViewMonth &&
+                    calendarSelectedDate.getUTCDate() === d;
+
+                let cls = "h-10 rounded-xl text-sm font-bold flex items-center justify-center cursor-pointer transition ";
+                if (isSelected) {
+                    cls += "bg-ob-700 text-white shadow-sm ring-2 ring-ob-300";
+                } else if (isToday) {
+                    cls += "bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200";
+                } else {
+                    cls += "bg-slate-50 text-slate-800 hover:bg-ob-50 hover:text-ob-900 border border-slate-100";
+                }
+
+                btn.className = cls;
+                btn.onclick = () => selectCalendarDay(d);
+                gridEl.appendChild(btn);
+            }
+        }
+
+        function selectCalendarDay(dayNumber) {
+            if (!calendarTargetCase) return;
+            const targetCase = calendarTargetCase;
+            const prefix = targetCase === 1 ? "c1" : "c2";
+
+            calendarSelectedDate = new Date(Date.UTC(calendarViewYear, calendarViewMonth, dayNumber));
+
+            const daySel = document.getElementById(`${prefix}-day`);
+            const monthSel = document.getElementById(`${prefix}-month`);
+            const yearSel = document.getElementById(`${prefix}-year`);
+
+            if (daySel) daySel.value = String(dayNumber);
+            if (monthSel) monthSel.value = String(calendarViewMonth);
+            if (yearSel) {
+                const exists = Array.from(yearSel.options).some(o => Number(o.value) === calendarViewYear);
+                if (exists) yearSel.value = String(calendarViewYear);
+            }
+
+            closeCalendarPicker();
+            autoCalculateCase(targetCase);
+        }
+
+        // =====================================================================
+        // 4. REALTIME CALCULATION & INLINE RENDERING
+        // =====================================================================
+        function autoCalculateCase(caseNum) {
+            if (caseNum === 1) handleCase1Submit(null, true);
+            else if (caseNum === 2) handleCase2Submit(null, true);
+            else if (caseNum === 3) handleCase3Submit(null, true);
+        }
+
+        function recalculateQuietly(caseNum) {
+            if (caseNum === 1) handleCase1Submit(null, false);
+            else if (caseNum === 2) handleCase2Submit(null, false);
+            else if (caseNum === 3) handleCase3Submit(null, false);
+        }
+
+        function handleCase1Submit(event, playSound = true) {
+            if (event) event.preventDefault();
+            const box = document.getElementById("c1-realtime-box");
+            const dayVal = document.getElementById("c1-day").value;
+            const monthVal = document.getElementById("c1-month").value;
+            const yearVal = document.getElementById("c1-year").value;
+
+            const lmpDate = createUtcDateFromCe(dayVal, monthVal, yearVal);
+            if (!lmpDate) {
+                if (box) box.classList.add("hidden");
+                showCenterAlert(t().invalidDateMsg);
+                return;
+            }
+
+            const refDate = getReferenceDate();
+            const gaTotalDays = diffDaysUtc(refDate, lmpDate);
+
+            if (gaTotalDays <= 0 || gaTotalDays > GESTATION_DAYS) {
+                if (box) box.classList.add("hidden");
+                showCenterAlert(formatOutOfRangeGaMessage(gaTotalDays));
+                return;
+            }
+
+            const edcDate = addDaysUtc(lmpDate, GESTATION_DAYS);
+            renderInlineResult(1, lmpDate, edcDate, gaTotalDays, refDate, playSound);
+        }
+
+        function handleCase2Submit(event, playSound = true) {
+            if (event) event.preventDefault();
+            const box = document.getElementById("c2-realtime-box");
+            const dayVal = document.getElementById("c2-day").value;
+            const monthVal = document.getElementById("c2-month").value;
+            const yearVal = document.getElementById("c2-year").value;
+
+            const edcDate = createUtcDateFromCe(dayVal, monthVal, yearVal);
+            if (!edcDate) {
+                if (box) box.classList.add("hidden");
+                showCenterAlert(t().invalidDateMsg);
+                return;
+            }
+
+            const refDate = getReferenceDate();
+            const lmpDate = addDaysUtc(edcDate, -GESTATION_DAYS);
+            const gaTotalDays = diffDaysUtc(refDate, lmpDate);
+
+            if (gaTotalDays <= 0 || gaTotalDays > GESTATION_DAYS) {
+                if (box) box.classList.add("hidden");
+                showCenterAlert(formatOutOfRangeGaMessage(gaTotalDays));
+                return;
+            }
+
+            renderInlineResult(2, lmpDate, edcDate, gaTotalDays, refDate, playSound);
+        }
+
+        function handleCase3Submit(event, playSound = true) {
+            if (event) event.preventDefault();
+            const box = document.getElementById("c3-realtime-box");
+            const weeks = Number(document.getElementById("c3-weeks").value);
+            const days = Number(document.getElementById("c3-days").value);
+
+            const gaTotalDays = weeks * 7 + days;
+            if (gaTotalDays <= 0 || gaTotalDays > MAX_GA_DAYS) {
+                if (box) box.classList.add("hidden");
+                showCenterAlert(formatOutOfRangeGaMessage(gaTotalDays));
+                return;
+            }
+
+            const refDate = getReferenceDate();
+            const lmpDate = addDaysUtc(refDate, -gaTotalDays);
+            const edcDate = addDaysUtc(lmpDate, GESTATION_DAYS);
+            renderInlineResult(3, lmpDate, edcDate, gaTotalDays, refDate, playSound);
+        }
+
+        function renderInlineResult(caseNum, lmpDate, edcDate, gaTotalDays, refDate, playSound = true) {
+            if (playSound) playPingPongSuccessSound();
+            const lang = t();
+            lastActiveCaseNum = caseNum;
+            const { weeks, days } = daysToWeeksAndDays(gaTotalDays);
+            const remainingDays = GESTATION_DAYS - gaTotalDays;
+            const trimester = getTrimesterInfo(gaTotalDays);
+
+            const gaStr = lang.formatGa(weeks, days);
+            const gaSubStr = lang.formatGaSub(gaTotalDays, remainingDays);
+            const edcStr = formatLocalizedDate(edcDate);
+            const edcSubStr = formatLocalizedDayOfWeek(edcDate);
+            const lmpStr = formatLocalizedDate(lmpDate);
+            const lmpSubStr = formatLocalizedDayOfWeek(lmpDate);
+
+            const card = document.getElementById(`case-${caseNum}-card`);
+            if (card) card.classList.add("case-card-highlight");
+
+            const box = document.getElementById(`c${caseNum}-realtime-box`);
+            if (box) {
+                box.classList.remove("hidden");
+                if (playSound) {
+                    requestAnimationFrame(() => {
+                        const headerEl = document.getElementById("app-header");
+                        const headerHeight = headerEl && !headerEl.classList.contains("hidden")
+                            ? headerEl.getBoundingClientRect().height + 16
+                            : 16;
+                        const boxRect = box.getBoundingClientRect();
+                        const viewHeight = window.innerHeight || document.documentElement.clientHeight;
+                        const docHeight = Math.max(
+                            document.body.scrollHeight,
+                            document.documentElement.scrollHeight
+                        );
+
+                        // Scroll so the full result box fits cleanly below the sticky header when possible,
+                        // and reach the bottom of the page when the box is taller than the remaining viewport.
+                        let targetY = window.scrollY + boxRect.top - headerHeight;
+                        if (boxRect.height > viewHeight - headerHeight) {
+                            targetY = window.scrollY + boxRect.bottom - viewHeight + 24;
+                        }
+                        const maxScrollY = Math.max(0, docHeight - viewHeight);
+                        window.scrollTo({
+                            top: Math.min(maxScrollY, Math.max(0, targetY)),
+                            behavior: "smooth"
+                        });
+                    });
+                }
+            }
+
+            const badge = document.getElementById(`c${caseNum}-trimester-badge`);
+            if (badge) {
+                badge.textContent = trimester.label;
+                badge.className = `px-3 py-1 rounded-full text-xs font-bold border ${trimester.badgeClass}`;
+            }
+
+            const noteEl = document.getElementById(`c${caseNum}-clinical-note`);
+            if (noteEl) noteEl.textContent = trimester.note;
+
+            if (caseNum === 1) {
+                document.getElementById("c1-ga-main").textContent = gaStr;
+                document.getElementById("c1-ga-sub").textContent = gaSubStr;
+                document.getElementById("c1-edc-main").textContent = edcStr;
+                document.getElementById("c1-edc-sub").textContent = edcSubStr;
+            } else if (caseNum === 2) {
+                document.getElementById("c2-ga-main").textContent = gaStr;
+                document.getElementById("c2-ga-sub").textContent = gaSubStr;
+                document.getElementById("c2-lmp-main").textContent = lmpStr;
+                document.getElementById("c2-lmp-sub").textContent = lmpSubStr;
+            } else if (caseNum === 3) {
+                document.getElementById("c3-edc-main").textContent = edcStr;
+                document.getElementById("c3-edc-sub").textContent = edcSubStr;
+                document.getElementById("c3-lmp-main").textContent = lmpStr;
+                document.getElementById("c3-lmp-sub").textContent = lmpSubStr;
+            }
+
+            lastCalculatedSummaryText = [
+                lang.summaryHeader(formatLocalizedDate(refDate)),
+                lang.summaryGa(gaStr),
+                lang.summaryEdc(edcStr, edcSubStr),
+                lang.summaryLmp(lmpStr, lmpSubStr),
+                lang.summaryTri(trimester.label)
+            ].join("\n");
+        }
+
+        function copyResultSummary() {
+            if (!lastCalculatedSummaryText) return;
+            const textarea = document.createElement("textarea");
+            textarea.value = lastCalculatedSummaryText;
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand("copy");
+                showToast(t().toastCopied);
+            } catch (err) {
+                showToast(t().toastCopyFail);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function resetAllCases() {
+            playResetSound();
+            lastActiveCaseNum = null;
+            lastCalculatedSummaryText = "";
+            populateSelectOptions();
+            [1, 2, 3].forEach(num => {
+                const box = document.getElementById(`c${num}-realtime-box`);
+                if (box) box.classList.add("hidden");
+                const card = document.getElementById(`case-${num}-card`);
+                if (card) card.classList.remove("case-card-highlight");
+            });
+            hideToast();
+            showResetNoticeAlert(t().toastReset);
+        }
+
+        function getBmiCategory(bmi) {
+            const lang = t();
+            if (bmi < 18.5) return lang.bmiUnderweight;
+            if (bmi < 25) return lang.bmiNormal;
+            if (bmi < 30) return lang.bmiOverweight;
+            return lang.bmiObese;
+        }
+
+        /**
+         * Build alert lines for out-of-range pre/post pregnancy weight (via BMI < 18.5 or >= 25.0)
+         * as well as unusually large weight gain or weight loss between pre-pregnancy and postpartum.
+         */
+        function buildWeightAlertItems(preBmi, postBmi, preWeight, postWeight, weightDiff) {
+            const items = [];
+            const hasBothWeights = postBmi !== null && postWeight !== null;
+            const prePrefix = hasBothWeights ? "ก่อนตั้งครรภ์ " : "";
+
+            if (preBmi < 18.5) {
+                items.push(`${prePrefix}BMI ต่ำกว่าเกณฑ์ = ${preBmi.toFixed(2)}`);
+            } else if (preBmi >= 25.0) {
+                items.push(`${prePrefix}BMI เกินเกณฑ์ = ${preBmi.toFixed(2)}`);
+            }
+
+            if (hasBothWeights) {
+                if (postBmi < 18.5) {
+                    items.push(`หลังตั้งครรภ์ BMI ต่ำกว่าเกณฑ์ = ${postBmi.toFixed(2)}`);
+                } else if (postBmi >= 25.0) {
+                    items.push(`หลังตั้งครรภ์ BMI เกินเกณฑ์ = ${postBmi.toFixed(2)}`);
+                }
+            }
+
+            if (weightDiff !== null) {
+                if (weightDiff >= 20) {
+                    items.push(`น้ำหนักเพิ่มขึ้นมากจากก่อนท้อง (+${weightDiff.toFixed(1)} กก.)`);
+                } else if (weightDiff <= -10) {
+                    items.push(`น้ำหนักลดลงมากจากก่อนท้อง (${weightDiff.toFixed(1)} กก.)`);
+                }
+            }
+            return items;
+        }
+
+        function setTopicAlertStyle(el, lines, severe) {
+            if (!el) return;
+            if (lines.length > 0) {
+                el.textContent = lines.join("\n");
+                el.className = severe
+                    ? "text-xs font-bold rounded-lg px-2.5 py-1.5 mt-2 whitespace-pre-line bg-rose-100 text-rose-800 border border-rose-200"
+                    : "text-xs font-bold rounded-lg px-2.5 py-1.5 mt-2 whitespace-pre-line bg-amber-100 text-amber-900 border border-amber-200";
+            } else {
+                el.textContent = "";
+                el.className = "hidden text-xs font-bold rounded-lg px-2.5 py-1.5 mt-2 whitespace-pre-line";
+            }
+        }
+
+        function buildBmiOutOfRangePopupMessage(preBmi, postBmi, preWeight, postWeight, weightDiff) {
+            const items = buildWeightAlertItems(preBmi, postBmi, preWeight, postWeight, weightDiff);
+            if (items.length === 0) return "";
+            return `${items.join("\n")}\nกรุณาตรวจสอบข้อมูล`;
+        }
+
+        function calculateBmi(event, silent = false) {
+            if (event) event.preventDefault();
+            const lang = t();
+            const heightCm = Number(document.getElementById("bmi-height").value);
+            const preWeight = Number(document.getElementById("bmi-pre-weight").value);
+            const postWeightRaw = document.getElementById("bmi-post-weight").value;
+            const curWeightSel = document.getElementById("ga-gain-current-weight");
+            if (curWeightSel && curWeightSel.value !== postWeightRaw) {
+                curWeightSel.value = postWeightRaw;
+            }
+            const hasPostWeight = postWeightRaw !== "";
+            const postWeight = hasPostWeight ? Number(postWeightRaw) : null;
+            const box = document.getElementById("bmi-result-box");
+            const postCard = document.getElementById("bmi-post-card");
+            const extraBox = document.getElementById("bmi-extra-summary-box");
+            const diffWeightEl = document.getElementById("bmi-diff-weight");
+            const diffValEl = document.getElementById("bmi-diff-val");
+            const alertEl = document.getElementById("bmi-alert-note");
+
+            if (!heightCm || heightCm < 100 || heightCm > 230 || !preWeight || preWeight <= 0 || (hasPostWeight && (!postWeight || postWeight <= 0))) {
+                if (!event && box) box.classList.add("hidden");
+                if (event) showCenterAlert(lang.bmiInvalidInput);
+                return;
+            }
+
+            const heightM = heightCm / 100;
+            const preBmi = preWeight / (heightM * heightM);
+            const postBmi = hasPostWeight ? postWeight / (heightM * heightM) : null;
+            const weightDiff = hasPostWeight ? postWeight - preWeight : null;
+            const bmiDiff = hasPostWeight ? postBmi - preBmi : null;
+
+            document.getElementById("bmi-pre-val").textContent = preBmi.toFixed(2);
+            document.getElementById("bmi-pre-cat").textContent = getBmiCategory(preBmi);
+
+            const preLines = [];
+            let preSevere = false;
+            if (preBmi < 18.5) {
+                preLines.push(`${hasPostWeight ? "ก่อนตั้งครรภ์ " : ""}BMI ต่ำกว่าเกณฑ์ = ${preBmi.toFixed(2)}`);
+            } else if (preBmi >= 25.0) {
+                preLines.push(`${hasPostWeight ? "ก่อนตั้งครรภ์ " : ""}BMI เกินเกณฑ์ = ${preBmi.toFixed(2)}`);
+                preSevere = true;
+            }
+            setTopicAlertStyle(document.getElementById("bmi-pre-alert"), preLines, preSevere);
+
+            const postLines = [];
+            let postSevere = false;
+            const diffAlertLines = [];
+            let diffAlertSevere = false;
+
+            if (hasPostWeight) {
+                if (postCard) postCard.classList.remove("hidden");
+                if (extraBox) extraBox.classList.remove("hidden");
+                document.getElementById("bmi-post-val").textContent = postBmi.toFixed(2);
+                document.getElementById("bmi-post-cat").textContent = getBmiCategory(postBmi);
+                if (postBmi < 18.5) {
+                    postLines.push(`หลังตั้งครรภ์ BMI ต่ำกว่าเกณฑ์ = ${postBmi.toFixed(2)}`);
+                } else if (postBmi >= 25.0) {
+                    postLines.push(`หลังตั้งครรภ์ BMI เกินเกณฑ์ = ${postBmi.toFixed(2)}`);
+                    postSevere = true;
+                }
+                if (weightDiff >= 20) {
+                    diffAlertLines.push(`น้ำหนักเพิ่มขึ้นมากจากก่อนท้อง (+${weightDiff.toFixed(1)} กก.)`);
+                    diffAlertSevere = true;
+                } else if (weightDiff <= -10) {
+                    diffAlertLines.push(`น้ำหนักลดลงมากจากก่อนท้อง (${weightDiff.toFixed(1)} กก.)`);
+                }
+                if (diffWeightEl) {
+                    diffWeightEl.classList.remove("hidden");
+                    diffWeightEl.textContent = lang.bmiWeightDiff(weightDiff);
+                }
+                if (diffValEl) {
+                    diffValEl.classList.remove("hidden");
+                    diffValEl.textContent = lang.bmiValDiff(bmiDiff);
+                }
+            } else {
+                if (postCard) postCard.classList.add("hidden");
+                if (extraBox) extraBox.classList.add("hidden");
+                if (diffWeightEl) diffWeightEl.classList.add("hidden");
+                if (diffValEl) diffValEl.classList.add("hidden");
+            }
+            setTopicAlertStyle(document.getElementById("bmi-post-alert"), postLines, postSevere);
+
+            if (alertEl) {
+                if (diffAlertLines.length > 0) {
+                    alertEl.textContent = diffAlertLines.join("\n");
+                    alertEl.className = diffAlertSevere
+                        ? "text-xs sm:text-sm font-bold rounded-lg px-2.5 py-1.5 mt-1 whitespace-pre-line bg-rose-100 text-rose-800 border border-rose-200"
+                        : "text-xs sm:text-sm font-bold rounded-lg px-2.5 py-1.5 mt-1 whitespace-pre-line bg-amber-100 text-amber-900 border border-amber-200";
+                } else {
+                    alertEl.className = "hidden text-xs sm:text-sm font-bold rounded-lg px-2.5 py-1.5 mt-1";
+                    alertEl.textContent = "";
+                }
+            }
+
+            const popupMsg = buildBmiOutOfRangePopupMessage(preBmi, postBmi, preWeight, postWeight, weightDiff);
+
+            if (box) box.classList.remove("hidden");
+            if (!silent) {
+                if (popupMsg) {
+                    playBmiAlertSound();
+                    const modal = document.getElementById("center-alert-modal");
+                    const titleEl = document.getElementById("center-alert-title");
+                    const textEl = document.getElementById("center-alert-text");
+                    if (titleEl) titleEl.textContent = "แจ้งเตือนผล BMI";
+                    if (textEl) textEl.textContent = popupMsg;
+                    if (modal) modal.classList.remove("hidden");
+                } else {
+                    playPingPongSuccessSound();
+                }
+                const targetResult = box || document.getElementById("bmi-calculator-card");
+                if (targetResult) targetResult.scrollIntoView({ behavior: "smooth", block: "end" });
+            }
+        }
+
+        function resetBmiForm() {
+            playResetSound();
+            populateBmiSelectOptions();
+            document.getElementById("bmi-result-box").classList.add("hidden");
+            setTopicAlertStyle(document.getElementById("bmi-pre-alert"), [], false);
+            setTopicAlertStyle(document.getElementById("bmi-post-alert"), [], false);
+            const alertEl = document.getElementById("bmi-alert-note");
+            if (alertEl) {
+                alertEl.className = "hidden text-xs sm:text-sm font-bold rounded-lg px-2.5 py-1.5 mt-1";
+                alertEl.textContent = "";
+            }
+            const statusCard = document.getElementById("ga-gain-status-card");
+            if (statusCard) statusCard.classList.add("hidden");
+            calculateWeeklyWeightGain(true);
+            showResetNoticeAlert(t().toastReset);
+        }
+
+        // =====================================================================
+        // 5. INITIALIZATION ON LOAD
+        // =====================================================================
+        window.addEventListener("DOMContentLoaded", () => {
+            populateSelectOptions();
+            setLanguage("th");
+            backToWelcomeHub();
+        });
+    </script>
+</body>
+</html>
